@@ -170,9 +170,10 @@ async function paintRoster(box){
   const draw=(term)=>{
     const q=(term||'').trim().toLowerCase();
     const rows=ROSTER.filter(s=>!q||String(s.name||'').toLowerCase().includes(q)||String(s.code||'').includes(q));
-    $('aList').innerHTML=rows.map(s=>'<div class="row"><div class="g"><span class="n">'+esc(s.name||'')+'</span>'+
+    $('aList').innerHTML=rows.map(s=>'<div class="row" data-row="'+esc(s.code)+'"><div class="g"><span class="n">'+esc(s.name||'')+'</span>'+
       '<div class="c">'+esc(s.code||'')+' · '+esc(s.greet||'')+(s.last_seen?' · آخر دخول '+esc(String(s.last_seen).slice(0,10)):'')+'</div></div>'+
       (s.device?'<span class="pill">مربوط</span><button class="mini red" data-clear="'+esc(s.code)+'">افتح الجهاز</button>':'<span class="c">مش مربوط</span>')+
+      '<button class="mini" data-edit="'+esc(s.code)+'" title="غيّر الاسم">✏️</button>'+
       '</div>').join('')||'<div class="msg">مفيش حد بالاسم ده.</div>';
     $('aList').querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',async()=>{
       const code=b.dataset.clear;
@@ -180,6 +181,30 @@ async function paintRoster(box){
       const r=await rpc('admin_binding_clear',{p_token:TOKEN,p_target:code});
       if(r&&r.ok){ b.textContent='اتفك ✓'; setTimeout(()=>paint(),700); }
       else { b.textContent='مش قدرت'; b.disabled=false; }
+    }));
+    $('aList').querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{
+      const code=b.dataset.edit;
+      const st=ROSTER.find(x=>x.code===code)||{};
+      const row=$('aList').querySelector('[data-row="'+code+'"]');
+      if(!row) return;
+      row.innerHTML='<div class="g"><input class="rinput" id="rn_'+code+'" value="'+esc(st.name||'')+'" style="text-transform:none;letter-spacing:0;text-align:right;margin:0">'+
+        '<div class="c">'+esc(code)+'</div></div>'+
+        '<button class="mini" data-save="'+code+'">حفظ</button><button class="mini" data-cancel="1">إلغاء</button>';
+      const inp=$('rn_'+code);
+      inp.focus(); inp.select();
+      row.querySelector('[data-cancel]').addEventListener('click',()=>draw($('aSearch').value));
+      const save=async()=>{
+        const nm=(inp.value||'').trim();
+        const sv=row.querySelector('[data-save]');
+        sv.disabled=true; sv.textContent='…';
+        const r=await rpc('admin_roster_rename',{p_token:TOKEN,p_code:code,p_name:nm});
+        if(r&&r.ok){ st.name=r.name; draw($('aSearch').value); }
+        else if(r&&r.reason==='bad_name'){ sv.disabled=false; sv.textContent='الاسم قصير'; }
+        else if(r&&r.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); }
+        else { sv.disabled=false; sv.textContent='مش قدرت'; }
+      };
+      row.querySelector('[data-save]').addEventListener('click',save);
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter') save(); if(e.key==='Escape') draw($('aSearch').value); });
     }));
   };
   draw('');
