@@ -1134,11 +1134,23 @@ async function downloadFile(path){
   try {
     const j = await signedUrl(path);
     if(j.ok && j.url){
-      const a = document.createElement('a');
-      a.href = j.url + (j.url.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(name);
-      a.download = name; a.rel = 'noopener';
-      document.body.appendChild(a); a.click(); a.remove();
-      return;
+      try {
+        const r = await fetch(j.url);
+        if(!r.ok) throw new Error('fetch');
+        const blob = await r.blob();
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(()=>URL.revokeObjectURL(u), 60000);
+        return;
+      } catch(e){
+        const a = document.createElement('a');
+        a.href = j.url + (j.url.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(name);
+        a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+      }
     }
     if(j.reason === 'not_logged_in'){ toast('سجّل دخولك بالكود تاني.'); showGate('سجّل دخولك تاني بالكود.'); }
     else toast('مش عارف أنزّل الملف دلوقتي، جرّب تاني.');
