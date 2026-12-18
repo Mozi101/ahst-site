@@ -456,7 +456,6 @@
     <div class="topright">
       <div class="pill">٥٧ ملف ✌️</div>
       <button class="prof" id="prof" hidden>👤 <span id="profName">أنا</span></button>
-      <button class="prof" id="adm" hidden>🛠</button>
       <button class="lo" id="logout" hidden>خروج</button>
     </div>
   </div>
@@ -650,11 +649,6 @@
   .rpl b{font-family:'Baloo Bhaijaan 2'}
   .rpl i{font-style:normal;font-size:12px;color:var(--muted)}
   .rpl.done span::after{content:' ✓';color:#2f9e44;font-weight:700}
-  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .stat>div{background:#F8E9D2;border:2px solid var(--ink);border-radius:12px;padding:8px;text-align:center}
-  .stat b{display:block;font-family:'Baloo Bhaijaan 2';font-size:18px}
-  .stat span{font-size:11px;color:var(--muted)}
-  .rc{font-style:normal;font-size:12px;color:var(--muted)}
 </style>
 
 <div class="panel" id="panel" aria-hidden="true">
@@ -1107,7 +1101,6 @@ function openApp(){
   if(lo) lo.hidden = false;
   if(profBtn) profBtn.hidden = false;
   paintProfile();
-  if(typeof checkAdmin==='function') checkAdmin();
 }
 if(profBtn) profBtn.addEventListener('click', openProfile);
 
@@ -1462,91 +1455,6 @@ function openMissing(){
 }
 const qMissBtn=document.getElementById('qMissing');
 if(qMissBtn)qMissBtn.addEventListener('click',openMissing);
-
-/* ── owner admin ─────────────────────────── */
-let ADM={tab:'roster',days:7,q:''};
-async function checkAdmin(){
-  try{
-    const j=await rpc('site_admin_me',{p_code:meCode(),p_device:DEV});
-    const b=document.getElementById('adm');
-    if(b) b.hidden = !(j&&j.ok&&j.owner);
-  }catch(e){}
-}
-function openAdmin(){ if(needLogin())return; openPanel('الإدارة'); ADM.tab='roster'; paintAdmin(); }
-function paintAdmin(){
-  const tabs='<div class="chips" style="margin-bottom:14px">'+
-    '<button class="chip'+(ADM.tab==='roster'?' sel':'')+'" data-tab="roster" style="--c:#B7F5A8">الطلبة</button>'+
-    '<button class="chip'+(ADM.tab==='stats'?' sel':'')+'" data-tab="stats" style="--c:#FFD84D">الإحصائيات</button></div>';
-  pBody.innerHTML=tabs+'<div id="admBody"><div class="ask-msg">بنجهّز…</div></div>';
-  pBody.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{ ADM.tab=b.dataset.tab; paintAdmin(); }));
-  if(ADM.tab==='roster') paintRoster(); else paintStats();
-}
-async function paintRoster(){
-  const box=document.getElementById('admBody');
-  let j=null;
-  try{ j=await rpc('site_roster',{p_code:meCode(),p_device:DEV}); }catch(e){}
-  if(!j||!j.ok){ box.innerHTML='<div class="ask-msg">مش قادر أجيب الطلبة.</div>'; return; }
-  const all=j.students||[];
-  box.innerHTML=''+
-    '<div class="scard"><h3>إضافة طالب</h3>'+
-      '<input class="rinput" id="aName" placeholder="الاسم" style="text-transform:none;letter-spacing:0;text-align:right">'+
-      '<input class="rinput" id="aCode" placeholder="الكود ٨ أرقام" inputmode="numeric" maxlength="8">'+
-      '<div class="chips" id="aGreet" style="margin-bottom:12px">'+
-        '<button class="chip sm sel" data-g="m">يا دكتور</button>'+
-        '<button class="chip sm" data-g="f">يا دكتورة</button></div>'+
-      '<button class="qnext" id="aAdd">ضيف الطالب</button>'+
-      '<div id="aOut"></div></div>'+
-    '<div class="scard"><h3>الطلبة ('+all.length+')</h3>'+
-      '<input class="rinput" id="aSearch" placeholder="دوّر بالاسم أو الكود" style="text-transform:none;letter-spacing:0;text-align:right">'+
-      '<div id="aList"></div></div>';
-  let g='m';
-  box.querySelectorAll('#aGreet .chip').forEach(b=>b.addEventListener('click',()=>{
-    g=b.dataset.g; box.querySelectorAll('#aGreet .chip').forEach(x=>x.classList.toggle('sel',x===b));
-  }));
-  const draw=(term)=>{
-    const t=(term||'').trim().toLowerCase();
-    const rows=all.filter(s=>!t||String(s.name||'').toLowerCase().includes(t)||String(s.code||'').includes(t));
-    document.getElementById('aList').innerHTML=rows.map(s=>'<div class="rpl"><span>'+esc(s.name||'')+'<br><i class="rc">'+esc(s.code||'')+' · '+esc(s.greet||'')+'</i></span>'+
-      '<b>'+(s.device?'📱':'—')+'</b></div>').join('')||'<div class="ask-msg">مفيش حد بالاسم ده.</div>';
-  };
-  draw('');
-  const srch=document.getElementById('aSearch');
-  srch.addEventListener('input',()=>draw(srch.value));
-  document.getElementById('aAdd').addEventListener('click',async()=>{
-    const nm=document.getElementById('aName').value.trim();
-    const cd=document.getElementById('aCode').value.trim();
-    const out=document.getElementById('aOut');
-    out.innerHTML='<div class="ask-msg">بنضيف…</div>';
-    const r=await rpc('site_roster_add',{p_code:meCode(),p_device:DEV,p_name:nm,p_new:cd,p_greet:g});
-    if(r&&r.ok){ out.innerHTML='<div class="ans"><div class="ans-t">اتضاف '+esc(r.name)+' · '+esc(r.greet)+'</div></div>';
-      setTimeout(()=>paintRoster(),700); }
-    else if(r&&r.reason==='dup'){ out.innerHTML='<div class="ans"><div class="ans-t">الكود ده مسجل باسم '+esc(r.name||'')+'</div></div>'; }
-    else if(r&&r.reason==='bad_code'){ out.innerHTML='<div class="ask-msg">الكود لازم ٨ أرقام.</div>'; }
-    else if(r&&r.reason==='bad_name'){ out.innerHTML='<div class="ask-msg">اكتب الاسم كامل.</div>'; }
-    else if(r&&r.reason==='not_owner'){ out.innerHTML='<div class="ask-msg">الشاشة دي لأحمد بس.</div>'; }
-    else { out.innerHTML='<div class="ask-msg">مش قادر أضيف دلوقتي.</div>'; }
-  });
-}
-async function paintStats(){
-  const box=document.getElementById('admBody');
-  box.innerHTML='<div class="chips" style="margin-bottom:12px">'+
-    [7,30,90].map(d=>'<button class="chip sm'+(ADM.days===d?' sel':'')+'" data-d="'+d+'">'+d+' يوم</button>').join('')+'</div>'+
-    '<div id="stBody"><div class="ask-msg">بنحسب…</div></div>';
-  box.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{ ADM.days=+b.dataset.d; paintStats(); }));
-  let j=null;
-  try{ j=await rpc('site_stats',{p_code:meCode(),p_device:DEV,p_days:ADM.days}); }catch(e){}
-  if(!j||!j.ok){ document.getElementById('stBody').innerHTML='<div class="ask-msg">مش قادر أجيب الإحصائيات.</div>'; return; }
-  const t=j.totals||{};
-  let h='<div class="scard"><h3>الإجمالي</h3><div class="stat">'+
-    [['طلبة',t.students],['أجهزة مربوطة',t.bound],['دخول',t.logins],['ملفات اتفتحت',t.files],['أسئلة',t.asks],['طلبات ملفات',t.requests]]
-      .map(x=>'<div><b>'+esc(x[1]==null?'0':x[1])+'</b><span>'+x[0]+'</span></div>').join('')+'</div></div>';
-  h+='<div class="scard"><h3>باليوم</h3>'+((j.by_day||[]).map(r=>'<div class="rpl"><span>'+esc(r.d)+'</span><b>'+esc(r.n)+'</b></div>').join('')||'<div class="ask-msg">مفيش نشاط.</div>')+'</div>';
-  h+='<div class="scard"><h3>أكتر ملفات اتفتحت</h3>'+((j.by_file||[]).map(r=>'<div class="rpl"><span>'+esc(r.title)+'</span><b>'+esc(r.n)+'</b></div>').join('')||'<div class="ask-msg">مفيش بعد.</div>')+'</div>';
-  h+='<div class="scard"><h3>أكتر طلبة نشاطاً</h3>'+((j.by_student||[]).map(r=>'<div class="rpl"><span>'+esc(r.name||'')+' <i class="rc">'+esc(r.code||'')+'</i></span><b>'+esc(r.n)+'</b></div>').join('')||'<div class="ask-msg">مفيش بعد.</div>')+'</div>';
-  document.getElementById('stBody').innerHTML=h;
-}
-const admBtn=document.getElementById('adm');
-if(admBtn) admBtn.addEventListener('click',openAdmin);
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
