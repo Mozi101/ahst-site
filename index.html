@@ -747,11 +747,9 @@ SUBJECTS.forEach((s,i)=>{
   a.style.setProperty('--fg', s.fg);
   a.innerHTML = `<span class="idx">${ar(i+1)}</span>
     <span class="txt"><span class="en">${s.en}</span><span class="ar">${s.ar}</span></span>
-    <span class="numwrap"><span class="num" data-n="${SUBJCOUNT[s.en]||s.lec.length}">٠</span><span class="unit">ملف</span></span>`;
+    <span class="numwrap"><span class="num" data-n="${(CATALOG.filter(f=>f.subj_en===s.en).length)||s.lec.length}">٠</span><span class="unit">ملف</span></span>`;
   wall.appendChild(a);
 });
-
-const SUBJCOUNT={};CATALOG.forEach(f=>{SUBJCOUNT[f.subj_en]=(SUBJCOUNT[f.subj_en]||0)+1;});
 
 const pile = document.getElementById('pile');
 [['ter1','0%','0%'],['phy1','50%','1%'],['chm1','2%','24%'],['mic1','52%','25%'],['it1','0%','48%'],['eng1','51%','49%'],['bio1','23%','72%']].forEach(([id,x,y],i)=>{
