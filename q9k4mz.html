@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8E9D2">
+<meta name="robots" content="noindex,nofollow">
+<title>AHST — لوحة التحكم</title>
+<style>
+  :root{--ink:#111114;--paper:#F8E9D2;--card:#fff;--muted:#5B5E64;--green:#B7F5A8;--yellow:#FFD84D;
+        --sh:4px 4px 0 var(--ink);--sh-sm:3px 3px 0 var(--ink)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,'Segoe UI',Tahoma,sans-serif;
+       font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  h1,h2,h3{margin:0;font-weight:800}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 18px}
+  .logo{background:var(--ink);color:#fff;border-radius:999px;padding:4px 14px;font-weight:800;letter-spacing:.06em}
+  .card{background:var(--card);border:2.5px solid var(--ink);border-radius:18px;padding:16px;box-shadow:var(--sh);margin-bottom:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input{width:100%;border:2.5px solid var(--ink);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;box-shadow:var(--sh-sm)}
+  .btn{display:block;width:100%;margin-top:14px;background:var(--green);border:2.5px solid var(--ink);border-radius:999px;
+       padding:11px;font-weight:800;box-shadow:var(--sh-sm)}
+  .btn:active{transform:translate(2px,2px);box-shadow:none}
+  .btn.alt{background:var(--yellow)}
+  .btn.ghost{background:#fff}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:2px 2px 0 var(--ink)}
+  .tab.on{background:var(--green)}
+  .tab:active{transform:translate(2px,2px);box-shadow:none}
+  .msg{margin-top:12px;color:var(--muted);font-size:14px}
+  .err{color:#B00020;font-weight:700}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat>div{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:19px}
+  .stat span{font-size:11px;color:var(--muted)}
+  .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:2px dashed #E0C9A8}
+  .row:first-of-type{border-top:0}
+  .row .g{flex:1;min-width:0}
+  .row .n{font-weight:700}
+  .row .c{font-size:12px;color:var(--muted)}
+  .pill{font-size:12px;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
+  .mini{font-size:13px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;box-shadow:2px 2px 0 var(--ink)}
+  .mini:active{transform:translate(2px,2px);box-shadow:none}
+  .mini.red{background:#FFB4B4}
+  .hide{display:none}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:5px 14px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+  .chip.on{background:var(--yellow)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">AHST</div>
+    <div style="font-weight:800">لوحة التحكم</div>
+  </div>
+
+  <div id="loginView">
+    <div class="card">
+      <h2>دخول</h2>
+      <label>اسم المستخدم</label>
+      <input id="u" autocomplete="username" spellcheck="false">
+      <label>الباسورد</label>
+      <input id="p" type="password" autocomplete="current-password">
+      <button class="btn" id="go">دخول</button>
+      <div class="msg" id="lmsg"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="hide">
+    <div class="tabs">
+      <button class="tab on" data-t="stats">الإحصائيات</button>
+      <button class="tab" data-t="roster">الطلبة</button>
+      <button class="tab" data-t="settings">الإعدادات</button>
+      <button class="tab" id="out">خروج</button>
+    </div>
+    <div id="body"></div>
+  </div>
+</div>
+
+<script>
+const API='https://cxrketktvcksmovnmoac.supabase.co';
+const PUB='sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
+const HDR={apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'application/json'};
+const KEY='ahst_admin_token';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+async function rpc(n,b){
+  const r=await fetch(API+'/rest/v1/rpc/'+n,{method:'POST',headers:HDR,body:JSON.stringify(b)});
+  return await r.json();
+}
+let TOKEN=localStorage.getItem(KEY)||'';
+let TAB='stats', DAYS=7, ROSTER=[];
+
+function showLogin(msg){
+  $('loginView').classList.remove('hide'); $('appView').classList.add('hide');
+  $('lmsg').innerHTML = msg?('<span class="err">'+esc(msg)+'</span>'):'';
+}
+function showApp(){
+  $('loginView').classList.add('hide'); $('appView').classList.remove('hide');
+  paint();
+}
+$('go').addEventListener('click',doLogin);
+$('p').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+async function doLogin(){
+  const u=$('u').value.trim(), p=$('p').value;
+  if(!u||!p){ showLogin('اكتب الاسم والباسورد.'); return; }
+  $('go').disabled=true; $('go').textContent='بندخل…';
+  let j=null;
+  try{ j=await rpc('admin_login',{p_user:u,p_password:p}); }catch(e){}
+  $('go').disabled=false; $('go').textContent='دخول';
+  if(j&&j.ok){ TOKEN=j.token; localStorage.setItem(KEY,TOKEN); $('p').value=''; showApp(); }
+  else if(j&&j.reason==='bad'){ showLogin('الاسم أو الباسورد غلط.'); }
+  else { showLogin('مش قادر أدخل دلوقتي، جرّب تاني.'); }
+}
+$('out').addEventListener('click',async()=>{
+  try{ await rpc('admin_logout',{p_token:TOKEN}); }catch(e){}
+  TOKEN=''; localStorage.removeItem(KEY); showLogin('');
+});
+
+document.querySelectorAll('.tab[data-t]').forEach(b=>b.addEventListener('click',()=>{
+  TAB=b.dataset.t; document.querySelectorAll('.tab[data-t]').forEach(x=>x.classList.toggle('on',x===b)); paint();
+}));
+
+async function paint(){
+  const box=$('body');
+  box.innerHTML='<div class="card"><div class="msg">بنحسب…</div></div>';
+  if(TAB==='stats') return paintStats(box);
+  if(TAB==='roster') return paintRoster(box);
+  return paintSettings(box);
+}
+
+async function paintStats(box){
+  let j=null;
+  try{ j=await rpc('admin_stats',{p_token:TOKEN,p_days:DAYS}); }catch(e){}
+  if(!j||!j.ok){ if(j&&j.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); return; } box.innerHTML='<div class="card"><div class="msg">مش قادر أجيب الإحصائيات.</div></div>'; return; }
+  const t=j.totals||{};
+  let h='<div class="card"><div class="chips" style="margin-bottom:12px">'+
+    [7,30,90].map(d=>'<button class="chip'+(DAYS===d?' on':'')+'" data-d="'+d+'">'+d+' يوم</button>').join('')+'</div>'+
+    '<div class="stat">'+[['طلبة',t.students],['أجهزة',t.bound],['دخول',t.logins],['ملفات',t.files],['أسئلة',t.asks],['طلبات',t.requests]]
+      .map(x=>'<div><b>'+esc(x[1]==null?'0':x[1])+'</b><span>'+x[0]+'</span></div>').join('')+'</div></div>';
+  h+='<div class="card"><h3>باليوم</h3>'+((j.by_day||[]).map(r=>'<div class="row"><div class="g"><span class="n">'+esc(r.d)+'</span></div><b>'+esc(r.n)+'</b></div>').join('')||'<div class="msg">مفيش نشاط.</div>')+'</div>';
+  h+='<div class="card"><h3>أكتر ملفات اتفتحت</h3>'+((j.by_file||[]).map(r=>'<div class="row"><div class="g"><span class="n">'+esc(r.title)+'</span></div><b>'+esc(r.n)+'</b></div>').join('')||'<div class="msg">مفيش بعد.</div>')+'</div>';
+  h+='<div class="card"><h3>أكتر طلبة نشاطاً</h3>'+((j.by_student||[]).map(r=>'<div class="row"><div class="g"><span class="n">'+esc(r.name||'')+'</span><div class="c">'+esc(r.code||'')+'</div></div><b>'+esc(r.n)+'</b></div>').join('')||'<div class="msg">مفيش بعد.</div>')+'</div>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{ DAYS=+b.dataset.d; paint(); }));
+}
+
+async function paintRoster(box){
+  let j=null;
+  try{ j=await rpc('admin_roster',{p_token:TOKEN}); }catch(e){}
+  if(!j||!j.ok){ if(j&&j.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); return; } box.innerHTML='<div class="card"><div class="msg">مش قادر أجيب الطلبة.</div></div>'; return; }
+  ROSTER=j.students||[];
+  box.innerHTML=''+
+    '<div class="card"><h3>إضافة طالب</h3>'+
+      '<label>الاسم</label><input id="aName" placeholder="اسم الطالب كامل">'+
+      '<label>الكود (٨ أرقام)</label><input id="aCode" inputmode="numeric" maxlength="8" placeholder="2600....">'+
+      '<label>ينادى إزاي؟</label><div class="chips" id="aGreet">'+
+        '<button class="chip on" data-g="m">يا دكتور</button><button class="chip" data-g="f">يا دكتورة</button></div>'+
+      '<button class="btn" id="aAdd">ضيف الطالب</button><div class="msg" id="aOut"></div></div>'+
+    '<div class="card"><h3>الطلبة ('+ROSTER.length+')</h3>'+
+      '<input id="aSearch" placeholder="دوّر بالاسم أو الكود" style="margin-bottom:10px">'+
+      '<div id="aList"></div></div>';
+  let g='m';
+  box.querySelectorAll('#aGreet .chip').forEach(b=>b.addEventListener('click',()=>{
+    g=b.dataset.g; box.querySelectorAll('#aGreet .chip').forEach(x=>x.classList.toggle('on',x===b));
+  }));
+  const draw=(term)=>{
+    const q=(term||'').trim().toLowerCase();
+    const rows=ROSTER.filter(s=>!q||String(s.name||'').toLowerCase().includes(q)||String(s.code||'').includes(q));
+    $('aList').innerHTML=rows.map(s=>'<div class="row" data-row="'+esc(s.code)+'"><div class="g"><span class="n">'+esc(s.name||'')+'</span>'+
+      '<div class="c">'+esc(s.code||'')+' · '+esc(s.greet||'')+(s.last_seen?' · آخر دخول '+esc(String(s.last_seen).slice(0,10)):'')+'</div></div>'+
+      (s.device?'<span class="pill">مربوط</span><button class="mini red" data-clear="'+esc(s.code)+'">افتح الجهاز</button>':'<span class="c">مش مربوط</span>')+
+      '<button class="mini" data-edit="'+esc(s.code)+'" title="غيّر الاسم">✏️</button>'+
+      '</div>').join('')||'<div class="msg">مفيش حد بالاسم ده.</div>';
+    $('aList').querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',async()=>{
+      const code=b.dataset.clear;
+      b.disabled=true; b.textContent='…';
+      const r=await rpc('admin_binding_clear',{p_token:TOKEN,p_target:code});
+      if(r&&r.ok){ b.textContent='اتفك ✓'; setTimeout(()=>paint(),700); }
+      else { b.textContent='مش قدرت'; b.disabled=false; }
+    }));
+    $('aList').querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{
+      const code=b.dataset.edit;
+      const st=ROSTER.find(x=>x.code===code)||{};
+      const row=$('aList').querySelector('[data-row="'+code+'"]');
+      if(!row) return;
+      row.innerHTML='<div class="g"><input class="rinput" id="rn_'+code+'" value="'+esc(st.name||'')+'" style="text-transform:none;letter-spacing:0;text-align:right;margin:0">'+
+        '<div class="c">'+esc(code)+'</div></div>'+
+        '<button class="mini" data-save="'+code+'">حفظ</button><button class="mini" data-cancel="1">إلغاء</button>';
+      const inp=$('rn_'+code);
+      inp.focus(); inp.select();
+      row.querySelector('[data-cancel]').addEventListener('click',()=>draw($('aSearch').value));
+      const save=async()=>{
+        const nm=(inp.value||'').trim();
+        const sv=row.querySelector('[data-save]');
+        sv.disabled=true; sv.textContent='…';
+        const r=await rpc('admin_roster_rename',{p_token:TOKEN,p_code:code,p_name:nm});
+        if(r&&r.ok){ st.name=r.name; draw($('aSearch').value); }
+        else if(r&&r.reason==='bad_name'){ sv.disabled=false; sv.textContent='الاسم قصير'; }
+        else if(r&&r.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); }
+        else { sv.disabled=false; sv.textContent='مش قدرت'; }
+      };
+      row.querySelector('[data-save]').addEventListener('click',save);
+      inp.addEventListener('keydown',e=>{ if(e.key==='Enter') save(); if(e.key==='Escape') draw($('aSearch').value); });
+    }));
+  };
+  draw('');
+  $('aSearch').addEventListener('input',e=>draw(e.target.value));
+  $('aAdd').addEventListener('click',async()=>{
+    const nm=$('aName').value.trim(), cd=$('aCode').value.trim();
+    const out=$('aOut'); out.innerHTML='بنضيف…';
+    const r=await rpc('admin_roster_add',{p_token:TOKEN,p_name:nm,p_new:cd,p_greet:g});
+    if(r&&r.ok){ out.innerHTML='<span style="color:#2f9e44;font-weight:700">اتضاف '+esc(r.name)+' · '+esc(r.greet)+'</span>'; setTimeout(()=>paint(),800); }
+    else if(r&&r.reason==='dup'){ out.innerHTML='<span class="err">الكود ده مسجل باسم '+esc(r.name||'')+'</span>'; }
+    else if(r&&r.reason==='bad_code'){ out.innerHTML='<span class="err">الكود لازم ٨ أرقام.</span>'; }
+    else if(r&&r.reason==='bad_name'){ out.innerHTML='<span class="err">اكتب الاسم كامل.</span>'; }
+    else { out.innerHTML='<span class="err">مش قادر أضيف دلوقتي.</span>'; }
+  });
+}
+
+function paintSettings(box){
+  box.innerHTML=''+
+    '<div class="card"><h3>تغيير الاسم والباسورد</h3>'+
+      '<label>اسم المستخدم</label><input id="sUser" value="Ahmedhakeem" spellcheck="false">'+
+      '<label>باسورد جديد (٨ حروف على الأقل)</label><input id="sPw" type="password" autocomplete="new-password">'+
+      '<label>تأكيد الباسورد</label><input id="sPw2" type="password" autocomplete="new-password">'+
+      '<button class="btn alt" id="sGo">حفظ</button><div class="msg" id="sOut"></div></div>';
+  $('sGo').addEventListener('click',async()=>{
+    const u=$('sUser').value.trim(), p=$('sPw').value, p2=$('sPw2').value;
+    const out=$('sOut');
+    if(p!==p2){ out.innerHTML='<span class="err">الباسوردين مش زي بعض.</span>'; return; }
+    if(p.length<8){ out.innerHTML='<span class="err">الباسورد قصير.</span>'; return; }
+    out.innerHTML='بنحفظ…';
+    const r=await rpc('admin_change',{p_token:TOKEN,p_user:u,p_password:p});
+    if(r&&r.ok){ out.innerHTML='<span style="color:#2f9e44;font-weight:700">اتحفظ. استخدم الاسم والباسورد الجديدين بعد كده.</span>'; $('sPw').value=''; $('sPw2').value=''; }
+    else if(r&&r.reason==='bad_pw'){ out.innerHTML='<span class="err">الباسورد قصير.</span>'; }
+    else if(r&&r.reason==='bad_user'){ out.innerHTML='<span class="err">اسم المستخدم مش مناسب.</span>'; }
+    else if(r&&r.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); }
+    else { out.innerHTML='<span class="err">مش قادر أحفظ دلوقتي.</span>'; }
+  });
+}
+
+(async()=>{
+  if(!TOKEN){ showLogin(''); return; }
+  let j=null;
+  try{ j=await rpc('admin_stats',{p_token:TOKEN,p_days:1}); }catch(e){}
+  if(j&&j.ok){ showApp(); } else { TOKEN=''; localStorage.removeItem(KEY); showLogin(''); }
+})();
+</script>
+</body>
+</html>
