@@ -519,6 +519,7 @@
 
   <section class="quick" id="schedRow">
     <button class="qbtn" id="qSched"><span>📅</span> الجداول والامتحانات</button>
+    <button class="qbtn" id="qRooms"><span>🎮</span> الرومات</button>
   </section>
 
   <section class="latest">
@@ -628,6 +629,23 @@
   .fin:first-of-type{border-top:0}
   .fin b{display:block;font-family:'Baloo Bhaijaan 2';font-size:15px;margin-bottom:4px}
   .fin p{margin:0;white-space:pre-line;font-size:14px;line-height:1.9;color:#2b2b2f}
+  .chip.sel{outline:3px solid var(--ink);box-shadow:none;transform:translate(1px,1px)}
+  .chip.sm{font-size:14px;padding:6px 14px}
+  .rrow{display:flex;align-items:center;gap:10px;margin:12px 0}
+  .rrow>span{font-size:14px;color:var(--muted);min-width:56px}
+  .rinput{width:100%;border:2.5px solid var(--ink);border-radius:var(--r-md);padding:11px 12px;font:inherit;
+    background:#fff;box-shadow:var(--sh-sm);margin-bottom:12px;text-transform:uppercase;letter-spacing:.12em;text-align:center}
+  .rhead .rline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .rcode{font-family:'Baloo Bhaijaan 2';font-size:24px;letter-spacing:.16em;background:#B7F5A8;border:2.5px solid var(--ink);
+    border-radius:12px;padding:2px 14px;box-shadow:2px 2px 0 var(--ink)}
+  .rtime{font-family:'Baloo Bhaijaan 2';font-size:20px;background:#FFD84D;border:2.5px solid var(--ink);
+    border-radius:999px;padding:2px 14px;box-shadow:2px 2px 0 var(--ink)}
+  .rpl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed #E0C9A8;font-size:15px}
+  .rpl:first-of-type{border-top:0}
+  .rpl span{flex:1}
+  .rpl b{font-family:'Baloo Bhaijaan 2'}
+  .rpl i{font-style:normal;font-size:12px;color:var(--muted)}
+  .rpl.done span::after{content:' ✓';color:#2f9e44;font-weight:700}
 </style>
 
 <div class="panel" id="panel" aria-hidden="true">
@@ -1296,6 +1314,113 @@ async function openSched(){
 }
 const qSchedBtn=document.getElementById('qSched');
 if(qSchedBtn)qSchedBtn.addEventListener('click',openSched);
+
+/* ── rooms ───────────────────────────────── */
+let ROOM={code:null,timer:null,busy:false};
+const roomKey='ahst_room';
+function stopPoll(){ if(ROOM.timer){ clearInterval(ROOM.timer); ROOM.timer=null; } }
+function leaveRoom(){ stopPoll(); ROOM.code=null; localStorage.removeItem(roomKey); roomsHome(); }
+async function rpc(name,body){
+  const r=await fetch(API+'/rest/v1/rpc/'+name,{method:'POST',headers:HDR,body:JSON.stringify(body)});
+  return await r.json();
+}
+function roomsHome(){
+  stopPoll(); ROOM.code=null; localStorage.removeItem(roomKey);
+  pTitle.textContent='الرومات';
+  const chips=SUBJECTS.map(s=>'<button class="chip rsub" data-slug="'+s.slug+'" style="--c:'+s.color+'">'+esc(s.ar)+'</button>').join('');
+  pBody.innerHTML=''+
+   '<div class="scard"><h3>اعمل روم</h3>'+
+     '<div class="cap">اختار المادة، وحدد عدد الأسئلة والوقت.</div>'+
+     '<div class="chips" id="rsubs">'+chips+'</div>'+
+     '<div class="rrow"><span>الأسئلة</span><div class="chips" id="rqn">'+
+        [10,20].map(n=>'<button class="chip sm" data-n="'+n+'">'+n+'</button>').join('')+'</div></div>'+
+     '<div class="rrow"><span>الدقايق</span><div class="chips" id="rmin">'+
+        [10,15,20].map(n=>'<button class="chip sm" data-n="'+n+'">'+n+'</button>').join('')+'</div></div>'+
+     '<button class="qnext" id="rcreate">اعمل الروم</button></div>'+
+   '<div class="scard"><h3>انضم بكود</h3>'+
+     '<div class="cap">اكتب الكود اللي صاحب الروم باعتهولك.</div>'+
+     '<input class="rinput" id="rjoin" inputmode="text" placeholder="كود الروم" maxlength="6">'+
+     '<button class="qnext" id="rjoinGo">انضم</button></div>';
+  let sub=null,qn=10,min=15;
+  const setSel=(wrap,val)=>{ pBody.querySelectorAll('#'+wrap+' .chip').forEach(c=>c.classList.toggle('sel',String(c.dataset.n)===String(val))); };
+  pBody.querySelectorAll('.rsub').forEach(b=>b.addEventListener('click',()=>{
+    sub=b.dataset.slug; pBody.querySelectorAll('.rsub').forEach(x=>x.classList.toggle('sel',x===b));
+  }));
+  pBody.querySelectorAll('#rqn .chip').forEach(b=>b.addEventListener('click',()=>{ qn=+b.dataset.n; setSel('rqn',qn); }));
+  pBody.querySelectorAll('#rmin .chip').forEach(b=>b.addEventListener('click',()=>{ min=+b.dataset.n; setSel('rmin',min); }));
+  setSel('rqn',qn); setSel('rmin',min);
+  document.getElementById('rcreate').addEventListener('click',async()=>{
+    if(!sub){ toast('اختار المادة الأول.'); return; }
+    const j=await rpc('site_room_create',{p_code:meCode(),p_device:DEV,p_subject:sub,p_qn:qn,p_minutes:min});
+    if(j&&j.ok){ enterRoom(j.room_code); }
+    else if(j&&j.reason==='no_questions'){ toast('مفيش أسئلة على المادة دي.'); }
+    else { toast('مش قادر أعمل روم دلوقتي.'); }
+  });
+  document.getElementById('rjoinGo').addEventListener('click',async()=>{
+    const code=(document.getElementById('rjoin').value||'').trim().toUpperCase();
+    if(code.length<4){ toast('اكتب الكود صح.'); return; }
+    const j=await rpc('site_room_join',{p_code:meCode(),p_device:DEV,p_room_code:code});
+    if(j&&j.ok){ enterRoom(j.room_code); }
+    else if(j&&j.reason==='not_found'){ toast('مفيش روم بالكود ده.'); }
+    else if(j&&j.reason==='closed'){ toast('الروم ده قفل خلاص.'); }
+    else { toast('مش قادر أدخل الروم.'); }
+  });
+}
+function enterRoom(code){ ROOM.code=code; localStorage.setItem(roomKey,code); pTitle.textContent='روم '+code; paintRoom(); }
+async function paintRoom(){
+  stopPoll();
+  const j=await rpc('site_room_state',{p_code:meCode(),p_device:DEV,p_room_code:ROOM.code});
+  if(!j||!j.ok){ pBody.innerHTML='<div class="ask-msg">الروم ده مش موجود أو قفل.</div>'; localStorage.removeItem(roomKey); ROOM.code=null; return; }
+  const R=j.room,me=j.me,pls=j.players||[];
+  const left=R.ends_at?Math.max(0,Math.round((new Date(R.ends_at)-new Date())/1000)):0;
+  const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
+  let html='<div class="scard rhead"><div class="rline"><b class="rcode" id="rcode">'+esc(R.code)+'</b>'+
+    '<span class="rtime" id="rtime">'+mm+':'+ss+'</span></div>'+
+    '<div class="cap">'+esc(R.subject)+' · '+R.qn+' سؤال · '+esc(R.host_name||'')+'</div></div>';
+  html+='<div class="scard"><h3>اللاعبين</h3>'+pls.map(pl=>'<div class="rpl'+(pl.finished?' done':'')+'">'+
+    '<span>'+esc(pl.name||'')+'</span><b>'+pl.idx+'/'+R.qn+'</b><i>'+pl.correct+' صح</i></div>').join('')+'</div>';
+  if(R.closed){
+    html+='<div class="scard"><h3>الروم قفل</h3>'+
+      pls.map((pl,i)=>'<div class="rpl"><span>'+(i+1)+'. '+esc(pl.name||'')+'</span><b>'+pl.correct+' صح</b><i>'+pl.idx+'/'+R.qn+'</i></div>').join('')+
+      '<button class="qnext" id="rleave">اطلع من الروم</button></div>';
+  } else if(me.finished){
+    html+='<div class="scard"><h3>خلصت 🎉</h3><div class="cap">'+me.correct+' صح من '+R.qn+'. استنى الباقي.</div></div>';
+  } else if(j.q){
+    const opts=(j.q.o_ar&&j.q.o_ar.length?j.q.o_ar:(j.q.o_en||[]));
+    html+='<div class="scard"><div class="qhead">'+(j.q.level?'<span class="lvl">'+esc(j.q.level)+'</span>':'')+
+      '<span>سؤال '+(me.idx+1)+' من '+R.qn+'</span></div>'+
+      (j.q.img?'<img class="qimg" src="'+esc(j.q.img)+'" alt="" loading="lazy">':'')+
+      '<div class="qq">'+esc(j.q.q_ar||j.q.q_en)+'</div>'+
+      '<div class="opts" id="ropts">'+opts.map((o,i)=>'<button class="opt" data-i="'+(i+1)+'">'+esc(o)+'</button>').join('')+'</div>'+
+      '<div id="rres"></div></div>';
+  } else {
+    html+='<div class="scard"><div class="cap">بنجيب السؤال…</div></div>';
+  }
+  pBody.innerHTML=html;
+  const rl=document.getElementById('rleave'); if(rl) rl.addEventListener('click',leaveRoom);
+  pBody.querySelectorAll('#ropts .opt').forEach(b=>b.addEventListener('click',()=>answer(parseInt(b.dataset.i,10))));
+  const rc=document.getElementById('rcode');
+  if(rc) rc.addEventListener('click',()=>{ try{ navigator.clipboard.writeText(ROOM.code); toast('اتنسخ الكود.'); }catch(e){} });
+  ROOM.timer=setInterval(async()=>{
+    const t=document.getElementById('rtime');
+    if(t&&R.ends_at){ const l=Math.max(0,Math.round((new Date(R.ends_at)-new Date())/1000)); t.textContent=String(Math.floor(l/60)).padStart(2,'0')+':'+String(l%60).padStart(2,'0'); }
+    if(!ROOM.busy && !document.getElementById('ropts')){ ROOM.busy=true; await paintRoom(); ROOM.busy=false; }
+  },4000);
+}
+async function answer(pick){
+  const opts=[...pBody.querySelectorAll('.opt')];
+  opts.forEach(o=>o.disabled=true);
+  const j=await rpc('site_room_answer',{p_code:meCode(),p_device:DEV,p_room_code:ROOM.code,p_choice:pick});
+  if(j&&j.ok){
+    if(j.answer_index&&opts[j.answer_index-1]) opts[j.answer_index-1].classList.add('right');
+    if(!j.correct&&opts[pick-1]) opts[pick-1].classList.add('wrong');
+    await new Promise(r=>setTimeout(r,900));
+    paintRoom();
+  } else { paintRoom(); }
+}
+const qRoomsBtn=document.getElementById('qRooms');
+if(qRoomsBtn)qRoomsBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('الرومات'); ROOM.code=localStorage.getItem(roomKey)||null; if(ROOM.code){ pTitle.textContent='روم '+ROOM.code; paintRoom(); } else roomsHome(); });
+if(pBack)pBack.addEventListener('click',()=>{ stopPoll(); });
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
