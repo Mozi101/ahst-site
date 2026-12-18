@@ -612,6 +612,13 @@
   .qimg{width:100%;border-radius:var(--r-md);border:2px solid var(--ink);margin:4px 0 12px;display:block}
   .qq{font-size:17px;font-weight:700;line-height:1.85}
   .qq-en{font-size:13px;color:var(--muted);margin-top:6px;direction:ltr;text-align:left}
+  .qq.en{direction:ltr;text-align:left}
+  .tr{margin-top:10px;background:#DCE7FF;border:2.5px solid var(--ink);border-radius:999px;padding:6px 16px;
+    font-family:'Baloo Bhaijaan 2';font-size:14px;box-shadow:2px 2px 0 var(--ink)}
+  .tr:active{transform:translate(2px,2px);box-shadow:none}
+  .trbox{margin-top:12px;background:#FFFDF8;border:2px dashed var(--ink);border-radius:14px;padding:12px}
+  .trbox.hide{display:none}
+  .trops{margin:8px 0 0;padding-inline-start:22px;font-size:14px;line-height:1.9}
   .opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
   .opt{text-align:right;background:#F8E9D2;border:2.5px solid var(--ink);border-radius:var(--r-md);
     padding:11px 14px;box-shadow:2px 2px 0 var(--ink);font-size:15px}
@@ -1247,17 +1254,19 @@ async function loadQ(slug){
   }catch(e){ pBody.innerHTML='<div class="ask-msg">النت قطع، جرّب تاني.</div>'; }
 }
 function drawQ(){
-  const q=QZ.q,opts=(q.o_ar&&q.o_ar.length?q.o_ar:(q.o_en||[]));
+  const q=QZ.q,opts=(q.o_en&&q.o_en.length?q.o_en:(q.o_ar||[]));
   const img=q.img?'<img class="qimg" src="'+esc(q.img)+'" alt="" loading="lazy">':'';
   pBody.innerHTML='<div class="qcard">'+
     '<div class="qhead">'+(q.level?'<span class="lvl">'+esc(q.level)+'</span>':'')+(q.src?'<span>'+esc(q.src)+'</span>':'')+'</div>'+
     img+
-    '<div class="qq">'+esc(q.q_ar||q.q_en)+'</div>'+
-    (q.q_ar&&q.q_en?'<div class="qq-en">'+esc(q.q_en)+'</div>':'')+
+    '<div class="qq en">'+esc(q.q_en||q.q_ar)+'</div>'+
+    (q.q_ar?'<button class="tr" id="qtr">ترجم للعربي</button><div class="trbox hide" id="qtrbox"><div class="qq">'+esc(q.q_ar)+'</div><ol class="trops">'+((q.o_ar&&q.o_ar.length?q.o_ar:[]).map(o=>'<li>'+esc(o)+'</li>').join(''))+'</ol></div>':'')+
     '<div class="opts" id="opts">'+opts.map((o,i)=>'<button class="opt" data-i="'+(i+1)+'">'+esc(o)+'</button>').join('')+'</div>'+
     '<div id="qres"></div>'+
     '<button class="qnext" id="qnext" hidden>سؤال تاني</button></div>';
   pBody.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>grade(parseInt(b.dataset.i,10))));
+  const tr=document.getElementById('qtr');
+  if(tr) tr.addEventListener('click',()=>{ const bx=document.getElementById('qtrbox'); bx.classList.toggle('hide'); });
   const nx=document.getElementById('qnext');
   if(nx)nx.addEventListener('click',()=>loadQ(QZ.slug));
 }
@@ -1392,11 +1401,12 @@ async function paintRoom(){
   } else if(me.finished){
     html+='<div class="scard"><h3>خلصت 🎉</h3><div class="cap">'+me.correct+' صح من '+R.qn+'. استنى الباقي.</div></div>';
   } else if(j.q){
-    const opts=(j.q.o_ar&&j.q.o_ar.length?j.q.o_ar:(j.q.o_en||[]));
+    const opts=(j.q.o_en&&j.q.o_en.length?j.q.o_en:(j.q.o_ar||[]));
     html+='<div class="scard"><div class="qhead">'+(j.q.level?'<span class="lvl">'+esc(j.q.level)+'</span>':'')+
       '<span>سؤال '+(me.idx+1)+' من '+R.qn+'</span></div>'+
       (j.q.img?'<img class="qimg" src="'+esc(j.q.img)+'" alt="" loading="lazy">':'')+
-      '<div class="qq">'+esc(j.q.q_ar||j.q.q_en)+'</div>'+
+      '<div class="qq en">'+esc(j.q.q_en||j.q.q_ar)+'</div>'+
+      (j.q.q_ar?'<button class="tr" id="rtr">ترجم للعربي</button><div class="trbox hide" id="rtrbox"><div class="qq">'+esc(j.q.q_ar)+'</div><ol class="trops">'+((j.q.o_ar&&j.q.o_ar.length?j.q.o_ar:[]).map(o=>'<li>'+esc(o)+'</li>').join(''))+'</ol></div>':'')+
       '<div class="opts" id="ropts">'+opts.map((o,i)=>'<button class="opt" data-i="'+(i+1)+'">'+esc(o)+'</button>').join('')+'</div>'+
       '<div id="rres"></div></div>';
   } else {
@@ -1405,6 +1415,8 @@ async function paintRoom(){
   pBody.innerHTML=html;
   const rl=document.getElementById('rleave'); if(rl) rl.addEventListener('click',leaveRoom);
   pBody.querySelectorAll('#ropts .opt').forEach(b=>b.addEventListener('click',()=>answer(parseInt(b.dataset.i,10))));
+  const rtr=document.getElementById('rtr');
+  if(rtr) rtr.addEventListener('click',()=>{ const bx=document.getElementById('rtrbox'); bx.classList.toggle('hide'); });
   const rc=document.getElementById('rcode');
   if(rc) rc.addEventListener('click',()=>{ try{ navigator.clipboard.writeText(ROOM.code); toast('اتنسخ الكود.'); }catch(e){} });
   ROOM.timer=setInterval(async()=>{
