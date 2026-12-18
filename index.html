@@ -1024,7 +1024,7 @@ function renderFiles(slug, kind){
                    : `<span class="fic">${KIND[kind].ic}</span>`;
     return `<button class="lrow" style="${st}" data-path="${f.path}">
       ${pic}
-      <span class="mid"><span class="t">${f.title}</span><span class="sub"><span class="m">${ar(i+1)} · ${fileType(f)}</span><span class="go">افتح</span></span></span>
+      <span class="mid"><span class="t">${f.title}</span><span class="sub"><span class="m">${ar(i+1)} · ${fileType(f)}</span><span class="go">افتح</span><span class="acts"><span class="act" role="button" tabindex="0" data-act="view" data-path="${f.path}">مشاهدة</span><span class="act d" role="button" tabindex="0" data-act="dl" data-path="${f.path}">تحميل</span></span></span></span>
       <span class="star" data-fav="${f.path}">${isFav(f.path) ? '⭐' : '☆'}</span>
     </button>`;
   }).join('') + `<button class="kback" id="kback">‹ رجوع</button>`;
