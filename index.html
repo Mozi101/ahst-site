@@ -375,7 +375,7 @@
     .spin{width:90px;height:90px}
     .spin b{font-size:32px}
     .spin span{font-size:12px}
-    .pile{aspect-ratio:1/1.5;max-height:min(84svh,780px);width:100%;margin-inline:0}
+    .pile{aspect-ratio:1/2.05;max-height:min(96svh,900px);width:100%;margin-inline:0}
     .pc{width:50%}
     .pc:nth-child(1){--r:-12deg}
     .pc:nth-child(2){--r:9deg}
@@ -749,7 +749,7 @@ SUBJECTS.forEach((s,i)=>{
 });
 
 const pile = document.getElementById('pile');
-[['ter1','0%','0%'],['phy1','50%','2%'],['chm1','3%','16%'],['mic1','51%','18%'],['it1','0%','33%'],['eng1','50%','35%'],['bio1','22%','52%']].forEach(([id,x,y],i)=>{
+[['ter1','0%','0%'],['phy1','50%','1%'],['chm1','2%','24%'],['mic1','52%','25%'],['it1','0%','48%'],['eng1','51%','49%'],['bio1','23%','72%']].forEach(([id,x,y],i)=>{
   const d=document.createElement('div');
   d.className='pc';
   d.style.setProperty('--x',x); d.style.setProperty('--y',y);
