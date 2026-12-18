@@ -621,6 +621,16 @@
   .trbox{margin-top:12px;background:#FFFDF8;border:2px dashed var(--ink);border-radius:14px;padding:12px}
   .trbox.hide{display:none}
   .trops{margin:8px 0 0;padding-inline-start:22px;font-size:14px;line-height:1.9}
+  .deptwrap{position:fixed;inset:0;z-index:95;background:var(--paper);display:none;align-items:center;justify-content:center;padding:24px}
+  .deptwrap.on{display:flex}
+  .deptcardbox{width:100%;max-width:420px;background:#fff;border:3px solid var(--ink);border-radius:var(--r-xl);box-shadow:var(--sh);padding:22px;text-align:center}
+  .deptcardbox h2{font-size:24px;margin-bottom:6px}
+  .dept-hint{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .deptcard{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;background:#B7F5A8;border:3px solid var(--ink);
+    border-radius:var(--r-lg);box-shadow:var(--sh-sm);padding:16px;margin-bottom:12px}
+  .deptcard b{font-family:'Baloo Bhaijaan 2';font-size:20px}
+  .deptcard span{font-size:13px;color:#2b2b2f;direction:ltr}
+  .deptcard:active{transform:translate(3px,3px);box-shadow:none}
   .opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
   .opt{text-align:right;background:#F8E9D2;border:2.5px solid var(--ink);border-radius:var(--r-md);
     padding:11px 14px;box-shadow:2px 2px 0 var(--ink);font-size:15px}
@@ -669,6 +679,14 @@
     <h2 id="pTitle">اسأل</h2>
   </div>
   <div class="p-body" id="pBody"></div>
+</div>
+
+<div class="deptwrap" id="dept">
+  <div class="deptcardbox">
+    <h2>اختار قسمك</h2>
+    <p class="dept-hint">هتشوف محاضرات القسم اللي تختاره.</p>
+    <div id="deptList"></div>
+  </div>
 </div>
 
 <div id="flood"></div>
@@ -1110,6 +1128,7 @@ function openApp(){
   if(lo) lo.hidden = false;
   if(profBtn) profBtn.hidden = false;
   paintProfile();
+  if(typeof maybeChooseDept==='function') maybeChooseDept();
 }
 if(profBtn) profBtn.addEventListener('click', openProfile);
 
@@ -1128,11 +1147,19 @@ function openProfile(){
     <div class="pcard">
       <div class="prow"><span>الاسم</span><b>${nm}</b></div>
       <div class="prow"><span>الكود</span><b class="pcode">${code}</b></div>
+      <div class="prow"><span>القسم</span><b>${localStorage.getItem('ahst_dept_name')||'—'}</b></div>
       <div class="prow"><span>ملفات محفوظة</span><b>${ar(favs().length)}</b></div>
     </div>
+    <button class="kback" id="pdept">غيّر القسم</button>
     <button class="kback" id="plogout">تسجيل خروج</button>`;
   const pl = document.getElementById('plogout');
   if(pl) pl.addEventListener('click', ()=>{ lo.click(); });
+  const pd = document.getElementById('pdept');
+  if(pd) pd.addEventListener('click', ()=>{
+    localStorage.removeItem('ahst_dept'); localStorage.removeItem('ahst_dept_name');
+    closeSubject();
+    setTimeout(()=>{ if(typeof maybeChooseDept==='function') maybeChooseDept(); }, 460);
+  });
   subject.classList.add('open');
   document.body.classList.add('subj');
   subject.scrollTop = 0;
@@ -1474,6 +1501,28 @@ function openMissing(){
 }
 const qMissBtn=document.getElementById('qMissing');
 if(qMissBtn)qMissBtn.addEventListener('click',openMissing);
+
+/* ── department chooser ──────────────────── */
+async function maybeChooseDept(){
+  if(localStorage.getItem('ahst_dept')) return;
+  let list=[];
+  try{
+    const j=await rpc('site_departments',{p_code:meCode(),p_device:DEV});
+    if(j&&j.ok) list=j.departments||[];
+  }catch(e){}
+  if(!list.length) return;
+  const el=document.getElementById('dept'), box=document.getElementById('deptList');
+  if(!el||!box) return;
+  box.innerHTML=list.map(d=>'<button class="deptcard" data-slug="'+esc(d.slug)+'"><b>'+esc(d.ar)+'</b><span>'+esc(d.en)+'</span></button>').join('');
+  el.classList.add('on');
+  box.querySelectorAll('.deptcard').forEach(b=>b.addEventListener('click',()=>{
+    const d=list.find(x=>x.slug===b.dataset.slug)||{};
+    localStorage.setItem('ahst_dept', b.dataset.slug);
+    localStorage.setItem('ahst_dept_name', d.ar||'');
+    el.classList.remove('on');
+    paintProfile();
+  }));
+}
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
