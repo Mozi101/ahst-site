@@ -351,6 +351,11 @@
   .lrow.off .go{background:#E9DFD2;color:#6A6D73;box-shadow:none}
   .lrow .go{flex:0 0 auto;font-family:'Baloo Bhaijaan 2';font-size:14px;background:var(--c);color:var(--fg);
     border:2.5px solid var(--ink);border-radius:999px;padding:3px 11px;box-shadow:2px 2px 0 var(--ink)}
+.lrow .acts{display:inline-flex;gap:6px;flex:0 0 auto}
+.lrow .act{font-family:'Baloo Bhaijaan 2';font-size:12.5px;line-height:1.7;background:#fff;color:var(--ink);
+    border:2.5px solid var(--ink);border-radius:999px;padding:0 9px;box-shadow:2px 2px 0 var(--ink);cursor:pointer;
+    user-select:none;white-space:nowrap}
+.lrow .act.d{background:var(--ink);color:#fff}
   .s-end{margin:22px 16px 30px;background:var(--c);color:var(--fg);border:3px solid var(--ink);
     border-radius:24px;box-shadow:var(--sh);padding:20px;display:flex;flex-direction:column;gap:6px}
   .s-end b{font-family:'Baloo Bhaijaan 2';font-size:22px}
@@ -496,7 +501,7 @@
       <div class="spin"><b id="bigCount">٠</b><span>ملف</span></div>
     </div>
     <div class="hmeta">
-      <span>٧ مواد</span><span>٥٧ ملف</span><span>PDF + PPTX</span>
+      <span>٧ مواد</span><span>٣٣ ملف</span><span>PDF + PPTX</span>
     </div>
     </div>
     <div class="pile" id="pile" aria-hidden="true"></div>
@@ -729,7 +734,7 @@ const LATEST = [['chemistry',8],['microbiology',7],['biology',6],['terminology',
 const bySlug = s => SUBJECTS.find(x=>x.slug===s);
 const ar = n => String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 
-/* ── the bot's own catalog, read from its tables ── */
+
 const BASE = 'https://cxrketktvcksmovnmoac.supabase.co/storage/v1/object/public/lectures/';
 const CATALOG = [{"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lecture 1 - Atomic Structure", "path": "chemistry/lec-1.pptx", "sort": 1}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lecture 2 - Types 2 & 3 + Polyatomic Anions", "path": "chemistry/lec-2.pdf", "sort": 2}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Quantum Numbers (Atomic Structure & Periodicity)", "path": "chemistry/lec-3.pdf", "sort": 3}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lecture 5 - Gas Laws", "path": "chemistry/lec-4.pdf", "sort": 4}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lecture 6 - Electronegativity + Lewis Structures", "path": "chemistry/lec-5.pdf", "sort": 5}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "VSEPR (Shapes of Molecules)", "path": "chemistry/lec-6.pdf", "sort": 6}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lectures 10-11 - Solutions", "path": "chemistry/lec-7.pdf", "sort": 7}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Water Treatment + Molarity", "path": "chemistry/lec-8.pdf", "sort": 8}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "lec", "title": "Lecture Acids and Base Definitions", "path": "chemistry/lec-9.pdf", "sort": 9}, {"subj_sort": 1, "subj_en": "General Chemistry", "kind": "sec", "title": "General Chemistry Practical Exam Scheme 2026-2027", "path": "chemistry/sec-1.pdf", "sort": 1}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 1", "path": "biology/lec-1.pdf", "sort": 1}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 2", "path": "biology/lec-2.pdf", "sort": 2}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 3", "path": "biology/lec-3.pdf", "sort": 3}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "اسأله على اول 4 فايلات", "path": "biology/lec-4.pdf", "sort": 4}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 4", "path": "biology/lec-5.pdf", "sort": 5}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 5", "path": "biology/lec-6.pdf", "sort": 6}, {"subj_sort": 2, "subj_en": "Biology", "kind": "lec", "title": "ملف 6", "path": "biology/lec-7.pdf", "sort": 7}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Biomolecules", "path": "biology/sec-1.pptx", "sort": 1}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Lab 3 - Prokaryotes vs Eukaryotes", "path": "biology/sec-2.pptx", "sort": 2}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 4 - Cells", "path": "biology/sec-3.pptx", "sort": 3}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 5 - Osmosis", "path": "biology/sec-4.pptx", "sort": 4}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 6 - Cell Organelles", "path": "biology/sec-5.pptx", "sort": 5}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 6 - Cell Organelles - Part 2", "path": "biology/sec-6.pptx", "sort": 6}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 7 - Organelles", "path": "biology/sec-7.pptx", "sort": 7}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Sec 7 - Organelles - Part 2", "path": "biology/sec-8.pptx", "sort": 8}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Organelles Part 3", "path": "biology/sec-9.pptx", "sort": 9}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Organelles Part 3 - Part 2", "path": "biology/sec-10.pptx", "sort": 10}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Lab 6 - Cell Cycle and Mitosis", "path": "biology/sec-11.pptx", "sort": 11}, {"subj_sort": 2, "subj_en": "Biology", "kind": "sec", "title": "Meiosis", "path": "biology/sec-12.pptx", "sort": 12}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 1", "path": "microbiology/lec-2.pdf", "sort": 1}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 2", "path": "microbiology/lec-3.pdf", "sort": 2}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 3", "path": "microbiology/lec-4.pdf", "sort": 3}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 4", "path": "microbiology/lec-1.pdf", "sort": 4}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 5", "path": "microbiology/lec-8.pdf", "sort": 5}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 6", "path": "microbiology/lec-5.pdf", "sort": 6}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 7", "path": "microbiology/lec-6.pdf", "sort": 7}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "lec", "title": "محاضرة 8", "path": "microbiology/lec-7.pdf", "sort": 8}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "Biosefaty Lab practical1", "path": "microbiology/sec-1.pdf", "sort": 1}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "Practical lesson-2", "path": "microbiology/sec-2.pdf", "sort": 2}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "Practical lesson-3", "path": "microbiology/sec-3.pdf", "sort": 3}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "Lab Instruments Session -4", "path": "microbiology/sec-4.pdf", "sort": 4}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "Practical lesson-5", "path": "microbiology/sec-5.pdf", "sort": 5}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "practical lesson-6", "path": "microbiology/sec-6.pdf", "sort": 6}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "practical lesson-7", "path": "microbiology/sec-7.pdf", "sort": 7}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "practical lesson-8", "path": "microbiology/sec-8.pdf", "sort": 8}, {"subj_sort": 3, "subj_en": "Basics of Microbiology", "kind": "sec", "title": "practical microbiology (all sections)", "path": "microbiology/sec-9.pdf", "sort": 9}, {"subj_sort": 4, "subj_en": "English", "kind": "lec", "title": "document", "path": "english/lec-1.pdf", "sort": 1}, {"subj_sort": 5, "subj_en": "Information System", "kind": "lec", "title": "ملف 2", "path": "it/lec-1.pdf", "sort": 1}, {"subj_sort": 5, "subj_en": "Information System", "kind": "lec", "title": "ملف 1", "path": "it/lec-2.pdf", "sort": 2}, {"subj_sort": 6, "subj_en": "Physiology", "kind": "lec", "title": "ملف 1", "path": "physiology/lec-1.pdf", "sort": 1}, {"subj_sort": 6, "subj_en": "Physiology", "kind": "lec", "title": "ملف 2", "path": "physiology/lec-2.pdf", "sort": 2}, {"subj_sort": 6, "subj_en": "Physiology", "kind": "lec", "title": "ملف 3", "path": "physiology/lec-3.pdf", "sort": 3}, {"subj_sort": 6, "subj_en": "Physiology", "kind": "prac", "title": "practical physiology", "path": "physiology/prac-1.pdf", "sort": 1}, {"subj_sort": 7, "subj_en": "Medical Terminology", "kind": "lec", "title": "1 - Medical Terminology 1st year", "path": "terminology/term-1.pdf", "sort": 1}, {"subj_sort": 7, "subj_en": "Medical Terminology", "kind": "lec", "title": "2 - Med terminology L 1", "path": "terminology/term-2.pdf", "sort": 2}, {"subj_sort": 7, "subj_en": "Medical Terminology", "kind": "lec", "title": "3 - Medical Term 1st year (6,7,8) Lectures", "path": "terminology/term-3.pdf", "sort": 3}, {"subj_sort": 7, "subj_en": "Medical Terminology", "kind": "lec", "title": "4 - Medical Terminology 1st (9,10)", "path": "terminology/term-4.pdf", "sort": 4}];
 const KIND = {lec:{ar:'المحاضرات', ic:'📘'}, sec:{ar:'السكاشن', ic:'🧪'}, prac:{ar:'العملي', ic:'🔬'}};
@@ -785,7 +790,7 @@ LATEST.forEach(([slug,i])=>{
   rail.appendChild(a);
 });
 
-// swipe carousel: one card per view on phones, dots track the active card
+
 const dotsWrap = document.getElementById('dots');
 const cards = [...rail.children];
 const setActive = i => [...dotsWrap.children].forEach((d,k)=>d.classList.toggle('on', k===i));
@@ -925,13 +930,13 @@ function fileRow(f, i, color, fg){
   const pic = th ? `<img src="${th}" alt="" loading="lazy">` : `<span class="fic">${KIND[f.kind].ic}</span>`;
   return `<button class="lrow" style="${st}" data-path="${f.path}">
     ${pic}
-    <span class="mid"><span class="t">${f.title}</span><span class="sub"><span class="m">${f.subj_en}</span><span class="go">افتح</span></span></span>
+    <span class="mid"><span class="t">${f.title}</span><span class="sub"><span class="m">${f.subj_en}</span><span class="go">افتح</span><span class="acts"><span class="act" role="button" tabindex="0" data-act="view" data-path="${f.path}">مشاهدة</span><span class="act d" role="button" tabindex="0" data-act="dl" data-path="${f.path}">تحميل</span></span></span></span>
     <span class="star" data-fav="${f.path}">${isFav(f.path) ? '⭐' : '☆'}</span>
   </button>`;
 }
 
 function bindRows(){
-  sList.querySelectorAll('[data-path]').forEach(el=>el.addEventListener('click', ()=>openFile(el.dataset.path)));
+  bindFileRows(sList);
   sList.querySelectorAll('[data-fav]').forEach(el=>el.addEventListener('click', ev=>{
     ev.stopPropagation();
     const on = toggleFav(el.dataset.fav);
@@ -965,7 +970,7 @@ function openSearch(kind, fromEl){
           return fileRow(f, i, sub.color, sub.fg);
         }).join('')
       : `<p class="empty" style="display:block">${kind === 'fav' ? 'مفيش ملفات محفوظة لسه. دوس ☆ على أي ملف.' : 'مفيش حاجة بالاسم ده.'}</p>`;
-    fres.querySelectorAll('[data-path]').forEach(el=>el.addEventListener('click', ()=>openFile(el.dataset.path)));
+    bindFileRows(fres);
     fres.querySelectorAll('[data-fav]').forEach(el=>el.addEventListener('click', ev=>{
       ev.stopPropagation();
       const on = toggleFav(el.dataset.fav);
@@ -1080,7 +1085,7 @@ bindOpen(wall); bindOpen(rail);
 document.getElementById('qSearch').addEventListener('click', e=>openSearch('search', e.currentTarget));
 document.getElementById('qFav').addEventListener('click', e=>openSearch('fav', e.currentTarget));
 
-/* ── files are signed server-side, one hour at a time ── */
+
 const FN = 'https://cxrketktvcksmovnmoac.supabase.co/functions/v1/ahst-file';
 function toast(msg){
   let t = document.getElementById('toast');
@@ -1107,7 +1112,39 @@ async function openFile(path){
     toast('النت قطع، جرّب تاني.');
   }
 }
-/* ── student code gate, checked by the bot's own database ── */
+
+function bindFileRows(root){
+  root.querySelectorAll('[data-path]').forEach(el=>el.addEventListener('click', ev=>{
+    if(el.dataset.act){ ev.stopPropagation(); }
+    if(el.dataset.act === 'dl'){ downloadFile(el.dataset.path); return; }
+    openFile(el.dataset.path);
+  }));
+}
+async function signedUrl(path){
+  const code = localStorage.getItem('ahst_code') || '';
+  try{ fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_log',{method:'POST',
+    headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+    body:JSON.stringify({p_code:code,p_device:DEV,p_action:'file',p_detail:path})}); }catch(e){}
+  const r = await fetch(FN, {method:'POST', headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+    body: JSON.stringify({code, device: DEV, path})});
+  return await r.json();
+}
+async function downloadFile(path){
+  const name = String(path).split('/').pop();
+  try {
+    const j = await signedUrl(path);
+    if(j.ok && j.url){
+      const a = document.createElement('a');
+      a.href = j.url + (j.url.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(name);
+      a.download = name; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
+    if(j.reason === 'not_logged_in'){ toast('سجّل دخولك بالكود تاني.'); showGate('سجّل دخولك تاني بالكود.'); }
+    else toast('مش عارف أنزّل الملف دلوقتي، جرّب تاني.');
+  } catch(e){ toast('النت قطع، جرّب تاني.'); }
+}
+
 const PUB = 'sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
 const RPC = 'https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_login';
 const DEV_KEY = 'ahst_dev', CODE_KEY = 'ahst_code';
@@ -1236,7 +1273,7 @@ const closeSubject = ()=>{
 back.addEventListener('click', closeSubject);
 back2.addEventListener('click', closeSubject);
 
-/* ── ask + quiz panels ───────────────────── */
+
 const API='https://cxrketktvcksmovnmoac.supabase.co';
 const HDR={apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'application/json'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1336,7 +1373,7 @@ async function grade(pick){
   const nx=document.getElementById('qnext'); if(nx) nx.hidden=false;
 }
 
-/* ── schedules panel ─────────────────────── */
+
 async function signPath(path){
   try{
     const r=await fetch(API+'/storage/v1/object/sign/lectures/'+path,{method:'POST',headers:HDR,body:JSON.stringify({expiresIn:3600})});
@@ -1378,7 +1415,6 @@ async function openSched(){
 const qSchedBtn=document.getElementById('qSched');
 if(qSchedBtn)qSchedBtn.addEventListener('click',openSched);
 
-/* ── rooms ───────────────────────────────── */
 let ROOM={code:null,timer:null,busy:false};
 const roomKey='ahst_room';
 function stopPoll(){ if(ROOM.timer){ clearInterval(ROOM.timer); ROOM.timer=null; } }
@@ -1488,7 +1524,7 @@ const qRoomsBtn=document.getElementById('qRooms');
 if(qRoomsBtn)qRoomsBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('الرومات'); ROOM.code=localStorage.getItem(roomKey)||null; if(ROOM.code){ pTitle.textContent='روم '+ROOM.code; paintRoom(); } else roomsHome(); });
 if(pBack)pBack.addEventListener('click',()=>{ stopPoll(); });
 
-/* ── missing file request ────────────────── */
+
 function openMissing(){
   if(needLogin())return;
   openPanel('ملف ناقص؟');
@@ -1516,7 +1552,7 @@ function openMissing(){
 const qMissBtn=document.getElementById('qMissing');
 if(qMissBtn)qMissBtn.addEventListener('click',openMissing);
 
-/* ── department chooser ──────────────────── */
+
 async function maybeChooseDept(){
   if(localStorage.getItem('ahst_dept')) return;
   let list=[];
