@@ -600,6 +600,8 @@
   .ask-go[disabled]{opacity:.6}
   .ans{margin-top:16px;background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:15px;box-shadow:var(--sh-sm)}
   .ans-t{font-size:16px;line-height:1.95}
+  .ans-t.en{direction:ltr;text-align:left}
+  .ans-t.ar{margin-top:12px;padding-top:12px;border-top:2px dashed #E0C9A8}
   .ans-c{margin-top:10px;font-size:13px;color:var(--muted)}
   .ask-msg{margin-top:14px;color:var(--muted);font-size:14px}
   .chips{display:flex;flex-wrap:wrap;gap:10px}
@@ -1224,7 +1226,12 @@ function renderAsk(){
       const r=await fetch(API+'/functions/v1/ahst-ask',{method:'POST',headers:HDR,
         body:JSON.stringify({code:meCode(),device:DEV,question:text})});
       const j=await r.json();
-      if(j.ok&&j.found){ out.innerHTML='<div class="ans"><div class="ans-t">'+esc(j.answer)+'</div>'+(j.cite_text?'<div class="ans-c">'+esc(j.cite_text)+'</div>':'')+'</div>'; }
+      if(j.ok&&j.found){
+        out.innerHTML='<div class="ans">'+
+          '<div class="ans-t en">'+esc(j.answer||'')+'</div>'+
+          (j.answer_ar?'<div class="ans-t ar">'+esc(j.answer_ar)+'</div>':'')+
+          (j.cite_text?'<div class="ans-c">'+esc(j.cite_text)+'</div>':'')+'</div>';
+      }
       else if(j.ok){ out.innerHTML='<div class="ask-msg">مش لاقي ده في المحاضرات. جرّب تصيغه بشكل تاني.</div>'; }
       else if(j.reason==='not_logged_in'){ out.innerHTML='<div class="ask-msg">سجّل دخولك تاني بالكود.</div>'; }
       else { out.innerHTML='<div class="ask-msg">حصلت مشكلة، جرّب تاني.</div>'; }
