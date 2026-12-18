@@ -512,6 +512,10 @@
     <button class="qbtn" id="qSearch"><span>🔎</span> دوّر على ملف</button>
     <button class="qbtn" id="qFav"><span>⭐</span> المفضلة</button>
   </section>
+  <section class="quick" id="askQuizRow">
+    <button class="qbtn" id="qAsk"><span>💬</span> اسأل سؤال</button>
+    <button class="qbtn" id="qQuiz"><span>🧠</span> اختبر نفسك</button>
+  </section>
 
   <section class="latest">
     <div class="sechead">
@@ -568,6 +572,59 @@
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
   </div>
+</div>
+
+<style>
+  .panel{position:fixed;inset:0;z-index:90;background:var(--paper);transform:translateY(102%);
+    transition:transform .38s var(--spring);visibility:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .panel.on{transform:none;visibility:visible}
+  .p-top{position:sticky;top:0;z-index:2;background:rgba(248,233,210,.97);backdrop-filter:blur(8px);
+    border-bottom:3px solid var(--ink);padding:14px 16px;display:flex;align-items:center;gap:12px}
+  .p-top h2{font-size:21px}
+  .p-body{padding:18px 16px 48px;max-width:620px;margin:0 auto}
+  .ask-hint{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.7}
+  .ask textarea{width:100%;border:2.5px solid var(--ink);border-radius:var(--r-md);padding:12px;
+    font:inherit;background:#fff;box-shadow:var(--sh-sm);resize:vertical;outline:none}
+  .ask textarea:focus{box-shadow:3px 3px 0 var(--ink),0 0 0 3px #B7F5A8 inset}
+  .ask-go{margin-top:12px;width:100%;background:#B7F5A8;border:2.5px solid var(--ink);border-radius:999px;
+    padding:12px;font-family:'Baloo Bhaijaan 2';font-size:17px;box-shadow:var(--sh-sm)}
+  .ask-go:active{transform:translate(2px,2px);box-shadow:none}
+  .ask-go[disabled]{opacity:.6}
+  .ans{margin-top:16px;background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:15px;box-shadow:var(--sh-sm)}
+  .ans-t{font-size:16px;line-height:1.95}
+  .ans-c{margin-top:10px;font-size:13px;color:var(--muted)}
+  .ask-msg{margin-top:14px;color:var(--muted);font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{background:var(--c,#fff);border:2.5px solid var(--ink);border-radius:999px;padding:8px 16px;
+    font-family:'Baloo Bhaijaan 2';font-size:15px;box-shadow:2px 2px 0 var(--ink)}
+  .chip:active{transform:translate(2px,2px);box-shadow:none}
+  .qcard{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:16px;box-shadow:var(--sh-sm)}
+  .qhead{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .lvl{background:#FFD84D;border:2px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:11px;color:var(--ink)}
+  .qimg{width:100%;border-radius:var(--r-md);border:2px solid var(--ink);margin:4px 0 12px;display:block}
+  .qq{font-size:17px;font-weight:700;line-height:1.85}
+  .qq-en{font-size:13px;color:var(--muted);margin-top:6px;direction:ltr;text-align:left}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .opt{text-align:right;background:#F8E9D2;border:2.5px solid var(--ink);border-radius:var(--r-md);
+    padding:11px 14px;box-shadow:2px 2px 0 var(--ink);font-size:15px}
+  .opt:active{transform:translate(2px,2px);box-shadow:none}
+  .opt.right{background:#B7F5A8}
+  .opt.wrong{background:#FFB4B4}
+  .qres{margin-top:14px;font-size:15px;font-weight:700}
+  .qexp{margin-top:8px;font-weight:400;font-size:14px;color:var(--muted)}
+  .qnext{margin-top:14px;width:100%;background:#FFD84D;border:2.5px solid var(--ink);border-radius:999px;
+    padding:11px;font-family:'Baloo Bhaijaan 2';font-size:16px;box-shadow:var(--sh-sm)}
+</style>
+
+<div class="panel" id="panel" aria-hidden="true">
+  <div class="p-top">
+    <button class="back" id="pBack">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      رجوع
+    </button>
+    <h2 id="pTitle">اسأل</h2>
+  </div>
+  <div class="p-body" id="pBody"></div>
 </div>
 
 <div id="flood"></div>
@@ -1090,6 +1147,99 @@ const closeSubject = ()=>{
 };
 back.addEventListener('click', closeSubject);
 back2.addEventListener('click', closeSubject);
+
+/* ── ask + quiz panels ───────────────────── */
+const API='https://cxrketktvcksmovnmoac.supabase.co';
+const HDR={apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'application/json'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const panel=document.getElementById('panel'),pTitle=document.getElementById('pTitle'),
+      pBody=document.getElementById('pBody'),pBack=document.getElementById('pBack');
+function openPanel(t){pTitle.textContent=t;panel.classList.add('on');panel.setAttribute('aria-hidden','false');
+  panel.scrollTop=0;document.body.style.overflow='hidden';}
+function closePanel(){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+if(pBack)pBack.addEventListener('click',closePanel);
+const meCode=()=>localStorage.getItem('ahst_code')||'';
+function needLogin(){ if(!meCode()){ toast('سجّل دخولك بالكود الأول.'); showGate(''); return true; } return false; }
+const qAskBtn=document.getElementById('qAsk'),qQuizBtn=document.getElementById('qQuiz');
+if(qAskBtn)qAskBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('اسأل سؤال'); renderAsk(); });
+if(qQuizBtn)qQuizBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('اختبر نفسك'); renderPick(); });
+
+function renderAsk(){
+  pBody.innerHTML=`<div class="ask">
+    <p class="ask-hint">اسأل أي حاجة في المنهج. الجواب من المحاضرات نفسها، ومكتوب جنبه المصدر.</p>
+    <textarea id="askQ" rows="3" placeholder="اكتب سؤالك هنا…"></textarea>
+    <button class="ask-go" id="askGo">اسأل</button>
+    <div id="askOut"></div></div>`;
+  const q=document.getElementById('askQ'),go=document.getElementById('askGo'),out=document.getElementById('askOut');
+  const send=async()=>{
+    const text=(q.value||'').trim();
+    if(text.length<6){ out.innerHTML='<div class="ask-msg">اكتب سؤال أوضح شوية.</div>'; return; }
+    go.disabled=true; go.textContent='بندوّر…'; out.innerHTML='<div class="ask-msg">ثانية واحدة…</div>';
+    try{
+      const r=await fetch(API+'/functions/v1/ahst-ask',{method:'POST',headers:HDR,
+        body:JSON.stringify({code:meCode(),device:DEV,question:text})});
+      const j=await r.json();
+      if(j.ok&&j.found){ out.innerHTML='<div class="ans"><div class="ans-t">'+esc(j.answer)+'</div>'+(j.cite_text?'<div class="ans-c">'+esc(j.cite_text)+'</div>':'')+'</div>'; }
+      else if(j.ok){ out.innerHTML='<div class="ask-msg">مش لاقي ده في المحاضرات. جرّب تصيغه بشكل تاني.</div>'; }
+      else if(j.reason==='not_logged_in'){ out.innerHTML='<div class="ask-msg">سجّل دخولك تاني بالكود.</div>'; }
+      else { out.innerHTML='<div class="ask-msg">حصلت مشكلة، جرّب تاني.</div>'; }
+    }catch(e){ out.innerHTML='<div class="ask-msg">النت قطع، جرّب تاني.</div>'; }
+    go.disabled=false; go.textContent='اسأل تاني';
+  };
+  go.addEventListener('click',send);
+  q.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)) send(); });
+}
+
+let QZ={q:null,slug:null};
+function renderPick(){
+  const chips=SUBJECTS.map(s=>'<button class="chip" data-slug="'+s.slug+'" style="--c:'+s.color+'">'+esc(s.ar)+'</button>').join('');
+  pBody.innerHTML='<div class="qpick"><p class="ask-hint">اختار المادة، ونجرّب أسئلة من محاضراتها.</p><div class="chips">'+chips+'</div></div>';
+  pBody.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>loadQ(b.dataset.slug)));
+}
+async function loadQ(slug){
+  QZ.slug=slug; pBody.innerHTML='<div class="ask-msg">بنجهّز سؤال…</div>';
+  try{
+    const r=await fetch(API+'/functions/v1/ahst-quiz',{method:'POST',headers:HDR,
+      body:JSON.stringify({code:meCode(),device:DEV,subject:slug})});
+    const j=await r.json();
+    if(j.ok&&j.question){ QZ.q=j.question; drawQ(); }
+    else if(j.reason==='no_questions'){ pBody.innerHTML='<div class="ask-msg">لسه مفيش أسئلة على المادة دي.</div>'; }
+    else if(j.reason==='not_logged_in'){ pBody.innerHTML='<div class="ask-msg">سجّل دخولك تاني بالكود.</div>'; }
+    else { pBody.innerHTML='<div class="ask-msg">حصلت مشكلة، جرّب تاني.</div>'; }
+  }catch(e){ pBody.innerHTML='<div class="ask-msg">النت قطع، جرّب تاني.</div>'; }
+}
+function drawQ(){
+  const q=QZ.q,opts=(q.o_ar&&q.o_ar.length?q.o_ar:(q.o_en||[]));
+  const img=q.img?'<img class="qimg" src="'+esc(q.img)+'" alt="" loading="lazy">':'';
+  pBody.innerHTML='<div class="qcard">'+
+    '<div class="qhead">'+(q.level?'<span class="lvl">'+esc(q.level)+'</span>':'')+(q.src?'<span>'+esc(q.src)+'</span>':'')+'</div>'+
+    img+
+    '<div class="qq">'+esc(q.q_ar||q.q_en)+'</div>'+
+    (q.q_ar&&q.q_en?'<div class="qq-en">'+esc(q.q_en)+'</div>':'')+
+    '<div class="opts" id="opts">'+opts.map((o,i)=>'<button class="opt" data-i="'+(i+1)+'">'+esc(o)+'</button>').join('')+'</div>'+
+    '<div id="qres"></div>'+
+    '<button class="qnext" id="qnext" hidden>سؤال تاني</button></div>';
+  pBody.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>grade(parseInt(b.dataset.i,10))));
+  const nx=document.getElementById('qnext');
+  if(nx)nx.addEventListener('click',()=>loadQ(QZ.slug));
+}
+async function grade(pick){
+  const opts=[...pBody.querySelectorAll('.opt')];
+  opts.forEach(o=>o.disabled=true);
+  const res=document.getElementById('qres');
+  try{
+    const r=await fetch(API+'/rest/v1/rpc/site_quiz_check',{method:'POST',headers:HDR,
+      body:JSON.stringify({p_code:meCode(),p_device:DEV,p_qid:QZ.q.id,p_choice:pick})});
+    const j=await r.json();
+    if(j&&j.ok){
+      if(j.answer_index&&opts[j.answer_index-1]) opts[j.answer_index-1].classList.add('right');
+      if(!j.correct&&opts[pick-1]) opts[pick-1].classList.add('wrong');
+      res.innerHTML='<div class="qres">'+(j.correct?'صح 👏':'الإجابة الصح ملوّنة.')+'</div>'+
+        (j.exp?'<div class="qexp">'+esc(j.exp)+'</div>':'');
+    } else { res.innerHTML='<div class="qres">مش قادر أصحّح دلوقتي.</div>'; }
+  }catch(e){ res.innerHTML='<div class="qres">النت قطع، جرّب تاني.</div>'; }
+  const nx=document.getElementById('qnext'); if(nx) nx.hidden=false;
+}
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
