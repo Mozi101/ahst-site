@@ -267,6 +267,11 @@
   .lrow .sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .lrow .t{display:block;font-size:16px;font-weight:700;line-height:1.45}
   .lrow .m{display:block;font-size:13px;color:#6A6D73}
+  .zipbox{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+  .zbtn{background:var(--c,#FFD84D);color:var(--fg,#111114);border:3px solid var(--ink);border-radius:16px;
+    box-shadow:var(--sh-sm);padding:11px 16px;font-family:'Baloo Bhaijaan 2';font-size:16px;cursor:pointer}
+  .zbtn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .zload{font-size:14px;color:#6A6D73}
   .quick{display:flex;gap:12px;padding:22px 16px 0}
   .qbtn{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#fff;
     border:3px solid var(--ink);border-radius:18px;box-shadow:var(--sh-sm);padding:13px 10px;
@@ -719,6 +724,42 @@ const back2 = document.getElementById('back2');
 const sEnd = document.getElementById('sEnd');
 let busy = false;
 
+function api(name, body){
+  return fetch('https://cxrketktvcksmovnmoac.supabase.co/functions/v1/' + name, {
+    method:'POST',
+    headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  }).then(r => r.json());
+}
+const CODE = () => localStorage.getItem('ahst_code') || '';
+function partNo(p, i){
+  if(typeof p === 'number') return p;
+  return p.n ?? p.part ?? p.no ?? p.index ?? (i + 1);
+}
+async function zipGet(slug, part){
+  const w = window.open('about:blank', '_blank');
+  try {
+    const j = await api('ahst-zip', {code: CODE(), device: DEV, subject: slug, op:'get', part});
+    if(j && j.ok && j.url){ if(w) w.location.href = j.url; else window.location.href = j.url; return; }
+    if(w) w.close();
+    toast('مش عارف أجهّز المادة كلها دلوقتي، جرّب تاني.');
+  } catch(e){ if(w) w.close(); toast('النت قطع، جرّب تاني.'); }
+}
+async function renderZip(slug, box){
+  try {
+    const j = await api('ahst-zip', {code: CODE(), device: DEV, subject: slug, op:'plan'});
+    if(!j || j.ok === false){ box.remove(); return; }
+    let parts = j.parts ?? j.part_count ?? j.count;
+    if(typeof parts === 'number') parts = Array.from({length: parts}, (_, i) => i + 1);
+    if(!Array.isArray(parts) || !parts.length) parts = [1];
+    box.innerHTML = parts.map((p, i) => {
+      const n = partNo(p, i);
+      const label = parts.length > 1 ? 'جزء ' + ar(n) : 'المادة كاملة ZIP';
+      return `<button class="zbtn" data-part="${n}">🗜 ${label}</button>`;
+    }).join('');
+    box.querySelectorAll('[data-part]').forEach(b => b.addEventListener('click', () => zipGet(slug, Number(b.dataset.part))));
+  } catch(e){ box.remove(); }
+}
 const FAV_KEY = 'ahst_favs';
 const favs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch(e){ return []; } };
 const isFav = path => favs().indexOf(path) >= 0;
@@ -807,6 +848,11 @@ function renderKinds(slug){
   sList.querySelectorAll('[data-kind]').forEach(b=>{
     b.addEventListener('click', ()=>{ renderFiles(slug, b.dataset.kind); });
   });
+  const zbox = document.createElement('div');
+  zbox.className = 'zipbox'; zbox.id = 'zipbox';
+  zbox.innerHTML = '<span class="zload">بنجهّز المادة كاملة…</span>';
+  sList.appendChild(zbox);
+  renderZip(slug, zbox);
   requestAnimationFrame(()=>sList.querySelectorAll('.krow').forEach(el=>el.classList.add('in')));
   sList.scrollTop = 0;
   subject.scrollTop = 0;
