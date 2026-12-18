@@ -517,6 +517,10 @@
     <button class="qbtn" id="qQuiz"><span>🧠</span> اختبر نفسك</button>
   </section>
 
+  <section class="quick" id="schedRow">
+    <button class="qbtn" id="qSched"><span>📅</span> الجداول والامتحانات</button>
+  </section>
+
   <section class="latest">
     <div class="sechead">
       <h2>لسه نازلين</h2>
@@ -614,6 +618,16 @@
   .qexp{margin-top:8px;font-weight:400;font-size:14px;color:var(--muted)}
   .qnext{margin-top:14px;width:100%;background:#FFD84D;border:2.5px solid var(--ink);border-radius:999px;
     padding:11px;font-family:'Baloo Bhaijaan 2';font-size:16px;box-shadow:var(--sh-sm)}
+  .scard{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:14px;box-shadow:var(--sh-sm);margin-bottom:16px}
+  .scard h3{font-size:17px;margin-bottom:10px}
+  .scard .cap{font-size:13px;color:var(--muted);margin-bottom:10px}
+  .scard img{width:100%;border-radius:var(--r-md);border:2px solid var(--ink);display:block}
+  .spdf{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:#FFD84D;border:2.5px solid var(--ink);
+    border-radius:999px;padding:9px 18px;font-family:'Baloo Bhaijaan 2';box-shadow:2px 2px 0 var(--ink)}
+  .fin{border-top:2px dashed #E0C9A8;padding:12px 0}
+  .fin:first-of-type{border-top:0}
+  .fin b{display:block;font-family:'Baloo Bhaijaan 2';font-size:15px;margin-bottom:4px}
+  .fin p{margin:0;white-space:pre-line;font-size:14px;line-height:1.9;color:#2b2b2f}
 </style>
 
 <div class="panel" id="panel" aria-hidden="true">
@@ -1240,6 +1254,48 @@ async function grade(pick){
   }catch(e){ res.innerHTML='<div class="qres">النت قطع، جرّب تاني.</div>'; }
   const nx=document.getElementById('qnext'); if(nx) nx.hidden=false;
 }
+
+/* ── schedules panel ─────────────────────── */
+async function signPath(path){
+  try{
+    const r=await fetch(API+'/storage/v1/object/sign/lectures/'+path,{method:'POST',headers:HDR,body:JSON.stringify({expiresIn:3600})});
+    const j=await r.json();
+    const u=j.signedURL||j.signedUrl||'';
+    return u?(API+'/storage/v1'+u):'';
+  }catch(e){ return ''; }
+}
+async function openSched(){
+  if(needLogin())return;
+  openPanel('الجداول والامتحانات');
+  pBody.innerHTML='<div class="ask-msg">بنجيب الجداول…</div>';
+  let j=null;
+  try{
+    const r=await fetch(API+'/rest/v1/rpc/site_sched',{method:'POST',headers:HDR,
+      body:JSON.stringify({p_code:meCode(),p_device:DEV})});
+    j=await r.json();
+  }catch(e){}
+  if(!j||!j.ok){ pBody.innerHTML='<div class="ask-msg">مش قادر أجيب الجداول دلوقتي.</div>'; return; }
+  let html='';
+  for(const t of (j.term||[])){
+    const u=await signPath(t.path);
+    html+='<div class="scard"><h3>جدول المحاضرات</h3><div class="cap">'+esc(t.caption||'')+'</div>'+
+      (u?'<img src="'+esc(u)+'" alt="جدول المحاضرات">':'')+'</div>';
+  }
+  for(const t of (j.exams||[])){
+    const u=await signPath(t.path);
+    const pdf=t.pdf?await signPath(t.pdf):'';
+    html+='<div class="scard"><h3>جدول الامتحانات</h3><div class="cap">'+esc(t.caption||'')+'</div>'+
+      (u?'<img src="'+esc(u)+'" alt="جدول الامتحانات">':'')+
+      (pdf?'<a class="spdf" href="'+esc(pdf)+'" target="_blank" rel="noopener">نزّل الـ PDF</a>':'')+'</div>';
+  }
+  if((j.finals||[]).length){
+    html+='<div class="scard"><h3>الامتحان النهائي — تفاصيل كل مادة</h3>'+
+      j.finals.map(f=>'<div class="fin"><b>'+esc(f.subject)+'</b><p>'+esc(f.details||'')+'</p></div>').join('')+'</div>';
+  }
+  pBody.innerHTML=html||'<div class="ask-msg">لسه مفيش جداول مرفوعة.</div>';
+}
+const qSchedBtn=document.getElementById('qSched');
+if(qSchedBtn)qSchedBtn.addEventListener('click',openSched);
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
