@@ -520,6 +520,7 @@
   <section class="quick" id="schedRow">
     <button class="qbtn" id="qSched"><span>📅</span> الجداول والامتحانات</button>
     <button class="qbtn" id="qRooms"><span>🎮</span> الرومات</button>
+    <button class="qbtn" id="qMissing"><span>📎</span> ملف ناقص؟</button>
   </section>
 
   <section class="latest">
@@ -1421,6 +1422,34 @@ async function answer(pick){
 const qRoomsBtn=document.getElementById('qRooms');
 if(qRoomsBtn)qRoomsBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('الرومات'); ROOM.code=localStorage.getItem(roomKey)||null; if(ROOM.code){ pTitle.textContent='روم '+ROOM.code; paintRoom(); } else roomsHome(); });
 if(pBack)pBack.addEventListener('click',()=>{ stopPoll(); });
+
+/* ── missing file request ────────────────── */
+function openMissing(){
+  if(needLogin())return;
+  openPanel('ملف ناقص؟');
+  pBody.innerHTML='<div class="ask">'+
+    '<p class="ask-hint">مش لاقي محاضرة أو ملف؟ اكتب اسمه هنا، وهيوصلك رد أول ما ينزل.</p>'+
+    '<textarea id="mText" rows="3" maxlength="600" placeholder="مثال: محاضرة 5 فسيولوجي PDF"></textarea>'+
+    '<button class="ask-go" id="mGo">ابعت الطلب</button>'+
+    '<div id="mOut"></div></div>';
+  const t=document.getElementById('mText'),go=document.getElementById('mGo'),out=document.getElementById('mOut');
+  go.addEventListener('click',async()=>{
+    const text=(t.value||'').trim();
+    if(text.length<3){ out.innerHTML='<div class="ask-msg">اكتب اسم الملف أو وصف أوضح.</div>'; return; }
+    go.disabled=true; go.textContent='بنبعت…'; out.innerHTML='';
+    try{
+      const j=await rpc('site_file_request',{p_code:meCode(),p_device:DEV,p_text:text});
+      if(j&&j.ok&&j.dup){ out.innerHTML='<div class="ans"><div class="ans-t">الطلب ده وصل قبل كده، مش هينفع يتكرر.</div></div>'; }
+      else if(j&&j.ok){ out.innerHTML='<div class="ans"><div class="ans-t">وصل لأحمد ✓ هنبلغك أول ما ينزل.</div></div>'; t.value=''; }
+      else if(j&&j.reason==='no_bot'){ out.innerHTML='<div class="ans"><div class="ans-t">افتح البوت على تليجرام مرة واحدة، وبعدين ارجع ابعت الطلب.</div></div>'; }
+      else if(j&&j.reason==='bad_text'){ out.innerHTML='<div class="ask-msg">اكتب وصف أوضح للملف.</div>'; }
+      else { out.innerHTML='<div class="ask-msg">مش قادر أبعت الطلب دلوقتي.</div>'; }
+    }catch(e){ out.innerHTML='<div class="ask-msg">النت قطع، جرّب تاني.</div>'; }
+    go.disabled=false; go.textContent='ابعت طلب تاني';
+  });
+}
+const qMissBtn=document.getElementById('qMissing');
+if(qMissBtn)qMissBtn.addEventListener('click',openMissing);
 
 if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
