@@ -62,6 +62,10 @@
   .logo{background:var(--ink);color:#fff;border-radius:999px;padding:5px 15px 6px;
     font-family:'Baloo Bhaijaan 2';font-size:17px;letter-spacing:.06em;line-height:1.3}
   .top .topright{display:inline-flex;align-items:center;gap:10px}
+  .top .prof{font-family:'Baloo Bhaijaan 2';font-size:14px;background:#B7F5A8;border:2.5px solid var(--ink);
+    border-radius:999px;padding:3px 12px;box-shadow:2px 2px 0 var(--ink);cursor:pointer;max-width:150px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .prof:active{transform:translate(2px,2px);box-shadow:none}
   .top .lo{font-family:'Baloo Bhaijaan 2';font-size:14px;background:#fff;border:2.5px solid var(--ink);
     border-radius:999px;padding:3px 12px;box-shadow:2px 2px 0 var(--ink);cursor:pointer}
   .top .lo:active{transform:translate(2px,2px);box-shadow:none}
@@ -267,6 +271,16 @@
   .lrow .sub{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .lrow .t{display:block;font-size:16px;font-weight:700;line-height:1.45}
   .lrow .m{display:block;font-size:13px;color:#6A6D73}
+  .pcard{background:#fff;border:3px solid var(--ink);border-radius:22px;box-shadow:var(--sh-sm);
+    padding:6px 16px;margin:8px 0 4px;opacity:0;transform:translateY(10px);
+    transition:opacity .3s var(--ease),transform .4s var(--spring)}
+  .pcard.in{opacity:1;transform:none}
+  .prow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;
+    border-bottom:2.5px dashed #E3C6A8;font-size:16px}
+  .prow:last-child{border-bottom:0}
+  .prow span{color:#6A6D73}
+  .prow b{font-size:18px}
+  .pcode{font-family:'IBM Plex Mono',monospace;letter-spacing:.12em}
   .zipbox{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
   .zbtn{background:var(--c,#FFD84D);color:var(--fg,#111114);border:3px solid var(--ink);border-radius:16px;
     box-shadow:var(--sh-sm);padding:11px 16px;font-family:'Baloo Bhaijaan 2';font-size:16px;cursor:pointer}
@@ -439,6 +453,7 @@
     <div class="logo">AHST</div>
     <div class="topright">
       <div class="pill">٥٧ ملف ✌️</div>
+      <button class="prof" id="prof" hidden>👤 <span id="profName">أنا</span></button>
       <button class="lo" id="logout" hidden>خروج</button>
     </div>
   </div>
@@ -980,7 +995,45 @@ async function tryLogin(code){
   return r.json();
 }
 const lo = document.getElementById('logout');
-function openApp(){ gate.classList.add('off'); document.body.classList.add('in'); if(lo) lo.hidden = false; }
+const profBtn = document.getElementById('prof');
+const profName = document.getElementById('profName');
+function paintProfile(){
+  const nm = localStorage.getItem('ahst_name') || '';
+  if(profName) profName.textContent = nm ? nm.split(' ')[0] : 'أنا';
+}
+function openApp(){
+  gate.classList.add('off'); document.body.classList.add('in');
+  if(lo) lo.hidden = false;
+  if(profBtn) profBtn.hidden = false;
+  paintProfile();
+}
+if(profBtn) profBtn.addEventListener('click', openProfile);
+
+function openProfile(){
+  const nm = localStorage.getItem('ahst_name') || 'طالب';
+  const code = localStorage.getItem('ahst_code') || '';
+  const c = {color:'#B7F5A8', fg:'#111114'};
+  sTop.style.setProperty('--c', c.color); sTop.style.setProperty('--fg', c.fg);
+  subject.style.setProperty('--c', c.color); sEnd.style.setProperty('--c', c.color); sEnd.style.setProperty('--fg', c.fg);
+  sGhost.textContent = '👤';
+  sTitle.textContent = nm;
+  sAr.textContent = 'بروفايلك';
+  sCount.textContent = ar(favs().length) + ' محفوظ';
+  const sk = document.getElementById('sKind'); if(sk) sk.textContent = 'الكود';
+  sList.innerHTML = `
+    <div class="pcard">
+      <div class="prow"><span>الاسم</span><b>${nm}</b></div>
+      <div class="prow"><span>الكود</span><b class="pcode">${code}</b></div>
+      <div class="prow"><span>ملفات محفوظة</span><b>${ar(favs().length)}</b></div>
+    </div>
+    <button class="kback" id="plogout">تسجيل خروج</button>`;
+  const pl = document.getElementById('plogout');
+  if(pl) pl.addEventListener('click', ()=>{ lo.click(); });
+  subject.classList.add('open');
+  document.body.classList.add('subj');
+  subject.scrollTop = 0;
+  requestAnimationFrame(()=>{ const pc=document.querySelector('.pcard'); if(pc) pc.classList.add('in'); });
+}
 if(lo) lo.addEventListener('click', ()=>{
   localStorage.removeItem(CODE_KEY);
   gcode.value = ''; gmsg.textContent = '';
@@ -998,6 +1051,7 @@ async function submitCode(){
   gbtn.disabled = false;
   if(res.ok){
     localStorage.setItem(CODE_KEY, code);
+    if(res.name) localStorage.setItem('ahst_name', res.name);
     gmsg.textContent = '';
     openApp();
   } else if(res.reason === 'blocked'){
