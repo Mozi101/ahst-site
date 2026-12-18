@@ -1034,10 +1034,19 @@ function openProfile(){
   subject.scrollTop = 0;
   requestAnimationFrame(()=>{ const pc=document.querySelector('.pcard'); if(pc) pc.classList.add('in'); });
 }
-if(lo) lo.addEventListener('click', ()=>{
+if(lo) lo.addEventListener('click', async ()=>{
+  const c = localStorage.getItem(CODE_KEY) || '';
+  try {
+    await fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_logout', {
+      method:'POST',
+      headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+      body: JSON.stringify({p_code: c, p_device: DEV})
+    });
+  } catch(e){}
   localStorage.removeItem(CODE_KEY);
   gcode.value = ''; gmsg.textContent = '';
   lo.hidden = true;
+  if(profBtn) profBtn.hidden = true;
   showGate('');
   window.scrollTo(0,0);
 });
