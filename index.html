@@ -749,10 +749,31 @@ const SUBJECTS = [
   {slug:'terminology', en:'Medical Terminology', ar:'مصطلحات طبية', color:'#FFD84D', fg:'#111114', code:'TER',
    lec:[['1 - Medical Terminology 1st year','ter1',85],['2 - Med terminology L 1','ter2',16],['3 - Medical Term 1st year (6,7,8) Lectures','ter3',70],['4 - Medical Terminology 1st (9,10)','ter4',24]]}
 ];
-const TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0);
+let TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0);
 const LATEST = [['chemistry',8],['microbiology',7],['biology',6],['terminology',3],['physiology',2],['chemistry',7]];
 const bySlug = s => SUBJECTS.find(x=>x.slug===s);
-const DEPT_SUBJECTS = {'nutrition':['biology','chemistry','microbiology','physiology','it','english','terminology'], 'medical-equipment':[]};
+const DEPT_SUBJECTS = {'nutrition':['biology','chemistry','microbiology','physiology','it','english','terminology'], 'medical-equipment':['chemistry','microbiology','physiology','it','english','terminology']};
+const DEPT_EXTRA = {'medical-equipment':[{slug:'physics', en:'Fundamentals of Physics', ar:'أساسيات الفيزياء', color:'#FF9F68', fg:'#111114', code:'PHYS', lec:[]}]};
+const SHOWN_ID = {};
+function fixDeptCopy(){
+  if(!document.body.dataset.deptFiltered) return;
+  const set=(sel,txt)=>{ const el=document.querySelector(sel); if(el) el.textContent=txt; };
+  set('.hcopy h1 span', ar(TOTAL)+' ملف،');
+  set('.hcopy h1 span + span', ar(SUBJECTS.length)+' مواد،');
+  const hm=document.querySelectorAll('.hmeta span');
+  if(hm[0]) hm[0].textContent = ar(SUBJECTS.length)+' مواد';
+  if(hm[1]) hm[1].textContent = ar(TOTAL)+' ملف';
+  set('#count', ar(TOTAL)+' ملف');
+  set('#subjects .sechead .st', ar(SUBJECTS.length)+' مواد');
+  const se=document.querySelector('#sEnd span');
+  if(se) se.textContent = 'فيه '+ar(SUBJECTS.length)+' مواد تانية مستنيينك.';
+}
+function sameSet(dept){
+  const list = DEPT_SUBJECTS[dept];
+  if(!list) return true;
+  const allowed = list.concat((DEPT_EXTRA[dept]||[]).map(x=>x.slug));
+  return SUBJECTS.every(s=>allowed.indexOf(s.slug)>=0) && list.every(sl=>bySlug(sl));
+}
 function applyDept(){
   const list = DEPT_SUBJECTS[localStorage.getItem('ahst_dept') || ''];
   const none = !!(list && list.length === 0);
@@ -777,6 +798,22 @@ const kindsOf = slug => ['lec','sec','prac'].filter(k => catOf(slug,k).length > 
 const fileUrl = f => BASE + f.path;
 const fileType = f => f.path.toLowerCase().endsWith('.pptx') ? 'PPTX' : 'PDF';
 
+(function(){
+  const d = localStorage.getItem('ahst_dept') || '';
+  const list = DEPT_SUBJECTS[d];
+  if(list){
+    const keep = SUBJECTS.filter(s=>list.indexOf(s.slug)>=0);
+    const en = keep.map(s=>s.en);
+    const changed = keep.length !== SUBJECTS.length;
+    SUBJECTS.length = 0; keep.forEach(s=>SUBJECTS.push(s));
+    for(let i=LATEST.length-1;i>=0;i--){ if(!bySlug(LATEST[i][0])) LATEST.splice(i,1); }
+    for(let i=CATALOG.length-1;i>=0;i--){ if(en.indexOf(CATALOG[i].subj_en)<0) CATALOG.splice(i,1); }
+    const extra = DEPT_EXTRA[d] || [];
+    extra.forEach(x=>{ if(!SUBJECTS.some(s=>s.slug===x.slug)) SUBJECTS.push(x); });
+    if(changed || extra.length){ TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0); document.body.dataset.deptFiltered = '1'; }
+  }
+  SUBJECTS.forEach(s=>s.lec.forEach(l=>{ SHOWN_ID[l[1]] = 1; }));
+})();
 const tick = document.getElementById('tick');
 const names = SUBJECTS.map(s=>`<span>${s.en}</span>`).join('');
 tick.innerHTML = names + names;
@@ -794,7 +831,7 @@ SUBJECTS.forEach((s,i)=>{
 });
 
 const pile = document.getElementById('pile');
-[['ter1','0%','0%'],['phy1','50%','1%'],['chm1','2%','24%'],['mic1','52%','25%'],['it1','0%','48%'],['eng1','51%','49%'],['bio1','23%','72%']].forEach(([id,x,y],i)=>{
+[['ter1','0%','0%'],['phy1','50%','1%'],['chm1','2%','24%'],['mic1','52%','25%'],['it1','0%','48%'],['eng1','51%','49%'],['bio1','23%','72%']].filter(([id])=>SHOWN_ID[id]).forEach(([id,x,y],i)=>{
   const d=document.createElement('div');
   d.className='pc';
   d.style.setProperty('--x',x); d.style.setProperty('--y',y);
@@ -851,6 +888,7 @@ function countTo(el, to, ms){
 
 function boot(){
   document.body.classList.add('ready');
+  fixDeptCopy();
   countTo(document.getElementById('bigCount'), TOTAL, 900);
   document.querySelectorAll('.band').forEach((b,i)=>{
     b.style.transitionDelay = (0.05 + i*0.05) + 's';
@@ -992,7 +1030,7 @@ function openSearch(kind, fromEl){
     let rows = CATALOG.slice();
     if(kind === 'fav') rows = rows.filter(f => isFav(f.path));
     else if(term) rows = rows.filter(f => (f.title + ' ' + f.subj_en + ' ' + KIND[f.kind].ar).toLowerCase().includes(term));
-    const s2 = bySlug('biology');
+    const s2 = bySlug('biology') || SUBJECTS[0];
     sCount.textContent = ar(rows.length) + ' ملف';
     fres.innerHTML = rows.length
       ? rows.map((f,i)=>{
@@ -1019,6 +1057,11 @@ function renderKinds(slug){
   const kinds = kindsOf(slug);
   sCount.textContent = ar(catOf(slug).length)+' ملفات';
   const sk0=document.getElementById('sKind'); if(sk0) sk0.textContent = 'الملفات';
+  if(!kinds.length){
+    sList.innerHTML = '<p class="empty" style="display:block">مفيش ملفات في المادة دي لسه. أول ما تنزل هتلاقيها هنا.</p>';
+    sList.scrollTop = 0; subject.scrollTop = 0;
+    return;
+  }
   sList.innerHTML = kinds.map((k,i)=>{
     const n = catOf(slug,k).length;
     const st = `--c:${s.color};--fg:${s.fg};transition-delay:${0.06+i*0.05}s`;
@@ -1194,6 +1237,7 @@ let DEV = localStorage.getItem(DEV_KEY);
 if(!DEV){ DEV = 'd-' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem(DEV_KEY, DEV); }
 const gate = document.getElementById('gate'), gcode = document.getElementById('gcode'),
       gbtn = document.getElementById('gbtn'), gmsg = document.getElementById('gmsg');
+if(sessionStorage.getItem('ahst_skipgate')){ sessionStorage.removeItem('ahst_skipgate'); gate.classList.add('off'); }
 const norm = v => String(v||'').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');
 const MSG = {
   format:'الكود ٨ أرقام.',
@@ -1321,6 +1365,7 @@ async function submitCode(){
     if(res.name) localStorage.setItem('ahst_name', res.name);
     setDept(res.dept || gDept);
     gmsg.textContent = '';
+    if(!sameSet(res.dept || gDept)){ sessionStorage.setItem('ahst_skipgate','1'); location.reload(); return; }
     openApp();
   } else if(res.reason === 'dept'){
     gmsg.textContent = MSG.dept;
