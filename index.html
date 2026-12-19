@@ -347,6 +347,15 @@
   .gcard button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
   .gcard button[disabled]{opacity:.6;box-shadow:2px 2px 0 var(--ink)}
   #gmsg{margin-top:12px;font-size:15px;min-height:22px;color:#B3261E;font-weight:700}
+  .gcard p.glabel{margin-top:18px;font-family:'Baloo Bhaijaan 2';font-size:16px;color:var(--ink);font-weight:800}
+  .gdept{display:flex;gap:10px;margin-top:8px}
+  .gdept .gdb{flex:1;width:auto;margin:0;background:#FFFDF8;color:var(--ink);border:3px solid var(--ink);
+    border-radius:18px;padding:11px 8px;font-family:'Baloo Bhaijaan 2';font-size:18px;font-weight:800;
+    box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+  .gdept .gdb.on{background:#B7F5A8;box-shadow:4px 4px 0 var(--ink)}
+  .gdept .gdb:active{transform:translate(2px,2px);box-shadow:none}
+  #nodept{position:fixed;inset:0;z-index:85;background:var(--paper);display:none;place-items:center;padding:24px 18px}
+  #nodept.on{display:grid}
   .lrow.off{opacity:.5}
   .lrow.off .go{background:#E9DFD2;color:#6A6D73;box-shadow:none}
   .lrow .go{flex:0 0 auto;font-family:'Baloo Bhaijaan 2';font-size:14px;background:var(--c);color:var(--fg);
@@ -460,12 +469,23 @@
     <span class="gtag">للدفعة بس</span>
     <h2>اكتب كودك</h2>
     <p>نفس الكود اللي بتدخل بيه على البوت. ٨ أرقام.</p>
+    <p class="glabel">اختار قسمك</p>
+    <div class="gdept" id="gdept" role="group" aria-label="القسم"></div>
     <input id="gcode" type="tel" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="٨ أرقام" aria-label="كود الطالب">
     <button id="gbtn">دخول</button>
     <p id="gmsg" role="status"></p>
   </div>
 </div>
 
+
+<div id="nodept">
+  <div class="gcard">
+    <span class="gtag">قسم أجهزة طبية</span>
+    <h2>لسه مفيش مواد</h2>
+    <p>مفيش ملفات لقسم أجهزة طبية على الموقع لحد دلوقتي. أول ما تنزل هتلاقيها هنا.</p>
+    <button id="ndOut">تسجيل خروج</button>
+  </div>
+</div>
 
 <div class="prog" id="prog"></div>
 
@@ -732,6 +752,16 @@ const SUBJECTS = [
 const TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0);
 const LATEST = [['chemistry',8],['microbiology',7],['biology',6],['terminology',3],['physiology',2],['chemistry',7]];
 const bySlug = s => SUBJECTS.find(x=>x.slug===s);
+const DEPT_SUBJECTS = {'nutrition':['biology','chemistry','microbiology','physiology','it','english','terminology'], 'medical-equipment':[]};
+function applyDept(){
+  const list = DEPT_SUBJECTS[localStorage.getItem('ahst_dept') || ''];
+  const none = !!(list && list.length === 0);
+  const nd = document.getElementById('nodept');
+  if(nd) nd.classList.toggle('on', none);
+}
+applyDept();
+const ndOut = document.getElementById('ndOut');
+if(ndOut) ndOut.addEventListener('click', () => { const lo = document.getElementById('logout'); if(lo) lo.click(); });
 const ar = n => String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 
 
@@ -1171,11 +1201,51 @@ const MSG = {
   used_elsewhere:'الكود ده فتح على جهاز تاني. كلّم أحمد لو ده مش إنت.',
   blocked:'حاولت كتير. استنى ربع ساعة وجرّب تاني.',
   device:'المتصفح مش مدّي إحنا نعرف الجهاز. جرّب تحدّث الصفحة.',
+  dept:'الكود ده مش في القسم ده. دوس على القسم التاني وجرّب.',
+  pickdept:'اختار قسمك الأول.',
   net:'النت قطع، جرّب تاني.'
 };
-async function tryLogin(code){
+const DEPTS_BUILTIN = [{slug:'nutrition', ar:'تغذية'}, {slug:'medical-equipment', ar:'أجهزة طبية'}];
+let DEPTS = DEPTS_BUILTIN.slice();
+let gDept = localStorage.getItem('ahst_dept') || '';
+const escD = v => String(v==null?'':v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function paintDepts(){
+  const box = document.getElementById('gdept');
+  if(!box) return;
+  box.innerHTML = DEPTS.map(d => '<button type="button" class="gdb' + (gDept===d.slug?' on':'') + '" data-slug="' + escD(d.slug) + '" aria-pressed="' + (gDept===d.slug) + '">' + escD(d.ar||d.slug) + '</button>').join('');
+  box.querySelectorAll('.gdb').forEach(b => b.addEventListener('click', () => {
+    gDept = b.dataset.slug;
+    paintDepts();
+    if(gmsg.textContent === MSG.pickdept || gmsg.textContent === MSG.dept) gmsg.textContent = '';
+  }));
+}
+paintDepts();
+(async () => {
+  try {
+    const r = await fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/departments?select=slug,ar&order=sort',
+      {headers:{'apikey':PUB,'Authorization':'Bearer '+PUB}});
+    if(!r.ok) return;
+    const rows = await r.json();
+    if(Array.isArray(rows) && rows.length){
+      DEPTS = rows.filter(d => d && d.slug).map(d => ({slug:d.slug, ar:d.ar || d.slug}));
+      if(DEPTS.length) paintDepts();
+    }
+  } catch(e){}
+})();
+function setDept(slug){
+  if(!slug) return;
+  const d = DEPTS.find(x => x.slug === slug) || {slug:slug, ar:slug};
+  localStorage.setItem('ahst_dept', d.slug);
+  localStorage.setItem('ahst_dept_name', d.ar || '');
+  gDept = d.slug;
+  paintDepts();
+  applyDept();
+}
+async function tryLogin(code, dept){
+  const body = {p_code: code, p_device: DEV};
+  if(dept) body.p_dept = dept;
   const r = await fetch(RPC, {method:'POST', headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
-    body: JSON.stringify({p_code: code, p_device: DEV})});
+    body: JSON.stringify(body)});
   if(!r.ok) return {ok:false, reason:'net'};
   return r.json();
 }
@@ -1213,16 +1283,9 @@ function openProfile(){
       <div class="prow"><span>القسم</span><b>${localStorage.getItem('ahst_dept_name')||'—'}</b></div>
       <div class="prow"><span>ملفات محفوظة</span><b>${ar(favs().length)}</b></div>
     </div>
-    <button class="kback" id="pdept">غيّر القسم</button>
     <button class="kback" id="plogout">تسجيل خروج</button>`;
   const pl = document.getElementById('plogout');
   if(pl) pl.addEventListener('click', ()=>{ lo.click(); });
-  const pd = document.getElementById('pdept');
-  if(pd) pd.addEventListener('click', ()=>{
-    localStorage.removeItem('ahst_dept'); localStorage.removeItem('ahst_dept_name');
-    closeSubject();
-    setTimeout(()=>{ if(typeof maybeChooseDept==='function') maybeChooseDept(); }, 460);
-  });
   subject.classList.add('open');
   document.body.classList.add('subj');
   subject.scrollTop = 0;
@@ -1247,16 +1310,20 @@ if(lo) lo.addEventListener('click', async ()=>{
 function showGate(msg){ gate.classList.remove('off'); if(msg) gmsg.textContent = msg; }
 async function submitCode(){
   const code = norm(gcode.value);
+  if(!gDept){ gmsg.textContent = MSG.pickdept; return; }
   if(code.length !== 8){ gmsg.textContent = MSG.format; return; }
   gbtn.disabled = true; gmsg.textContent = 'بنتأكد…';
   let res;
-  try { res = await tryLogin(code); } catch(e){ res = {ok:false, reason:'net'}; }
+  try { res = await tryLogin(code, gDept); } catch(e){ res = {ok:false, reason:'net'}; }
   gbtn.disabled = false;
   if(res.ok){
     localStorage.setItem(CODE_KEY, code);
     if(res.name) localStorage.setItem('ahst_name', res.name);
+    setDept(res.dept || gDept);
     gmsg.textContent = '';
     openApp();
+  } else if(res.reason === 'dept'){
+    gmsg.textContent = MSG.dept;
   } else if(res.reason === 'blocked'){
     gmsg.textContent = 'حاولت كتير. استنى ' + (res.minutes || 15) + ' دقيقة وجرّب تاني.';
   } else if(res.reason === 'unknown' && res.tries){
@@ -1272,7 +1339,7 @@ gcode.addEventListener('keydown', e => { if(e.key === 'Enter') submitCode(); });
   if(!saved){ showGate(''); return; }
   try {
     const res = await tryLogin(saved);
-    if(res.ok){ openApp(); return; }
+    if(res.ok){ if(res.dept) setDept(res.dept); openApp(); return; }
     showGate(MSG[res.reason] || MSG.net);
   } catch(e){ showGate(MSG.net); }
 })();
