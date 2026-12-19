@@ -753,7 +753,21 @@ let TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0);
 const LATEST = [['chemistry',8],['microbiology',7],['biology',6],['terminology',3],['physiology',2],['chemistry',7]];
 const bySlug = s => SUBJECTS.find(x=>x.slug===s);
 const DEPT_SUBJECTS = {'nutrition':['biology','chemistry','microbiology','physiology','it','english','terminology'], 'medical-equipment':['chemistry','microbiology','physiology','it','english','terminology']};
-const DEPT_EXTRA = {'medical-equipment':[{slug:'physics', en:'Fundamentals of Physics', ar:'أساسيات الفيزياء', color:'#FF9F68', fg:'#111114', code:'PHYS', lec:[]}]};
+const DEPT_EXTRA = {'medical-equipment':[{
+  slug:'physics', en:'Fundamentals of Physics', ar:'أساسيات الفيزياء', color:'#FF9F68', fg:'#111114', code:'PHYS',
+  lec:[['Lecture 1 - Biophysics','phs1',0],['Lecture 2 - Biophysics','phs2',0],['Lecture 3 - Biophysics','phs3',0],
+       ['Lecture 4 - Biophysics','phs4',0],['Lecture 5 - Friction & Gravitational Force','phs5',0],
+       ['Lecture 6 - Elasticity & SHM','phs6',0],['Lecture 7 - Heat, Temp, Thermodynamics','phs7',0],
+       ['Lecture 8 - Viscosity & Surface Tension','phs8',0]],
+  files:[['Lecture 1 - Biophysics','medical-equipment/physics/lec-1.pdf'],
+         ['Lecture 2 - Biophysics','medical-equipment/physics/lec-2.pdf'],
+         ['Lecture 3 - Biophysics','medical-equipment/physics/lec-3.pptx'],
+         ['Lecture 4 - Biophysics','medical-equipment/physics/lec-4.pptx'],
+         ['Lecture 5 - Friction & Gravitational Force','medical-equipment/physics/lec-5.pptx'],
+         ['Lecture 6 - Elasticity & SHM','medical-equipment/physics/lec-6.pdf'],
+         ['Lecture 7 - Heat, Temp, Thermodynamics','medical-equipment/physics/lec-7.pdf'],
+         ['Lecture 8 - Viscosity & Surface Tension','medical-equipment/physics/lec-8.pdf']]
+}]};
 const SHOWN_ID = {};
 function fixDeptCopy(){
   if(!document.body.dataset.deptFiltered) return;
@@ -809,7 +823,12 @@ const fileType = f => f.path.toLowerCase().endsWith('.pptx') ? 'PPTX' : 'PDF';
     for(let i=LATEST.length-1;i>=0;i--){ if(!bySlug(LATEST[i][0])) LATEST.splice(i,1); }
     for(let i=CATALOG.length-1;i>=0;i--){ if(en.indexOf(CATALOG[i].subj_en)<0) CATALOG.splice(i,1); }
     const extra = DEPT_EXTRA[d] || [];
-    extra.forEach(x=>{ if(!SUBJECTS.some(s=>s.slug===x.slug)) SUBJECTS.push(x); });
+    extra.forEach(x=>{
+      if(!SUBJECTS.some(s=>s.slug===x.slug)) SUBJECTS.push(x);
+      (x.files||[]).forEach((f,i)=>{
+        if(!CATALOG.some(c=>c.path===f[1])) CATALOG.push({subj_sort:8, subj_en:x.en, kind:'lec', title:f[0], path:f[1], sort:i+1});
+      });
+    });
     if(changed || extra.length){ TOTAL = SUBJECTS.reduce((n,s)=>n+s.lec.length,0); document.body.dataset.deptFiltered = '1'; }
   }
   SUBJECTS.forEach(s=>s.lec.forEach(l=>{ SHOWN_ID[l[1]] = 1; }));
