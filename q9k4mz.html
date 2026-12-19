@@ -24,6 +24,7 @@
        padding:11px;font-weight:800;box-shadow:var(--sh-sm)}
   .btn:active{transform:translate(2px,2px);box-shadow:none}
   .btn.alt{background:var(--yellow)}
+  .btn[disabled]{opacity:.5;box-shadow:none;transform:none}
   .btn.ghost{background:#fff}
   .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
   .tab{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:2px 2px 0 var(--ink)}
@@ -45,6 +46,11 @@
   .mini:active{transform:translate(2px,2px);box-shadow:none}
   .mini.red{background:#FFB4B4}
   .hide{display:none}
+  .grp{margin-top:16px}
+  .grp:first-child{margin-top:4px}
+  .grph{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;padding:4px 0 6px;
+        border-bottom:2.5px solid var(--ink);margin-bottom:2px}
+  .grph .gc{font-size:12.5px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:0 10px}
   .chips{display:flex;gap:8px;flex-wrap:wrap}
   .chip{background:#fff;border:2.5px solid var(--ink);border-radius:999px;padding:5px 14px;font-size:14px;box-shadow:2px 2px 0 var(--ink)}
   .chip.on{background:var(--yellow)}
@@ -92,7 +98,8 @@ async function rpc(n,b){
   return await r.json();
 }
 let TOKEN=localStorage.getItem(KEY)||'';
-let TAB='stats', DAYS=7, ROSTER=[];
+let TAB='stats', DAYS=7, ROSTER=[], DEPTS=[], TOTAL=0;
+const DEPT_AR={'nutrition':'تغذية','medical-equipment':'أجهزة طبية'};
 
 function showLogin(msg){
   $('loginView').classList.remove('hide'); $('appView').classList.add('hide');
@@ -148,33 +155,55 @@ async function paintStats(box){
   box.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{ DAYS=+b.dataset.d; paint(); }));
 }
 
+function deptsFromRoster(){
+  const seen=[];
+  ROSTER.forEach(s=>{ if(s.dept&&seen.indexOf(s.dept)<0) seen.push(s.dept); });
+  return seen.map(sl=>({slug:sl, ar:DEPT_AR[sl]||sl}));
+}
+
 async function paintRoster(box){
   let j=null;
   try{ j=await rpc('admin_roster',{p_token:TOKEN}); }catch(e){}
   if(!j||!j.ok){ if(j&&j.reason==='auth'){ TOKEN=''; localStorage.removeItem(KEY); showLogin('الجلسة خلصت، ادخل تاني.'); return; } box.innerHTML='<div class="card"><div class="msg">مش قادر أجيب الطلبة.</div></div>'; return; }
   ROSTER=j.students||[];
+  TOTAL=(typeof j.total==='number')?j.total:ROSTER.length;
+  DEPTS=(Array.isArray(j.departments)&&j.departments.length)?j.departments:deptsFromRoster();
   box.innerHTML=''+
     '<div class="card"><h3>إضافة طالب</h3>'+
       '<label>الاسم</label><input id="aName" placeholder="اسم الطالب كامل">'+
       '<label>الكود (٨ أرقام)</label><input id="aCode" inputmode="numeric" maxlength="8" placeholder="2600....">'+
       '<label>ينادى إزاي؟</label><div class="chips" id="aGreet">'+
         '<button class="chip on" data-g="m">يا دكتور</button><button class="chip" data-g="f">يا دكتورة</button></div>'+
-      '<button class="btn" id="aAdd">ضيف الطالب</button><div class="msg" id="aOut"></div></div>'+
-    '<div class="card"><h3>الطلبة ('+ROSTER.length+')</h3>'+
+      '<label>القسم</label><div class="chips" id="aDept">'+
+        DEPTS.map(d=>'<button class="chip" data-dept="'+esc(d.slug)+'">'+esc(d.ar||DEPT_AR[d.slug]||d.slug)+'</button>').join('')+'</div>'+
+      '<button class="btn" id="aAdd" disabled>ضيف الطالب</button><div class="msg" id="aOut"></div></div>'+
+    '<div class="card"><h3>الطلبة ('+esc(String(TOTAL))+')</h3>'+
       '<input id="aSearch" placeholder="دوّر بالاسم أو الكود" style="margin-bottom:10px">'+
       '<div id="aList"></div></div>';
-  let g='m';
+  let g='m', dp='';
   box.querySelectorAll('#aGreet .chip').forEach(b=>b.addEventListener('click',()=>{
     g=b.dataset.g; box.querySelectorAll('#aGreet .chip').forEach(x=>x.classList.toggle('on',x===b));
   }));
-  const draw=(term)=>{
-    const q=(term||'').trim().toLowerCase();
-    const rows=ROSTER.filter(s=>!q||String(s.name||'').toLowerCase().includes(q)||String(s.code||'').includes(q));
-    $('aList').innerHTML=rows.map(s=>'<div class="row" data-row="'+esc(s.code)+'"><div class="g"><span class="n">'+esc(s.name||'')+'</span>'+
+  box.querySelectorAll('#aDept .chip').forEach(b=>b.addEventListener('click',()=>{
+    dp=b.dataset.dept; box.querySelectorAll('#aDept .chip').forEach(x=>x.classList.toggle('on',x===b));
+    $('aAdd').disabled=!dp;
+  }));
+  const rowHtml=s=>'<div class="row" data-row="'+esc(s.code)+'"><div class="g"><span class="n">'+esc(s.name||'')+'</span>'+
       '<div class="c">'+esc(s.code||'')+' · '+esc(s.greet||'')+(s.last_seen?' · آخر دخول '+esc(String(s.last_seen).slice(0,10)):'')+'</div></div>'+
       (s.device?'<span class="pill">مربوط</span><button class="mini red" data-clear="'+esc(s.code)+'">افتح الجهاز</button>':'<span class="c">مش مربوط</span>')+
       '<button class="mini" data-edit="'+esc(s.code)+'" title="غيّر الاسم">✏️</button>'+
-      '</div>').join('')||'<div class="msg">مفيش حد بالاسم ده.</div>';
+      '</div>';
+  const draw=(term)=>{
+    const q=(term||'').trim().toLowerCase();
+    const rows=ROSTER.filter(s=>!q||String(s.name||'').toLowerCase().includes(q)||String(s.code||'').includes(q));
+    const known={}; DEPTS.forEach(d=>{ known[d.slug]=1; });
+    const groups=DEPTS.map(d=>({ar:d.ar||DEPT_AR[d.slug]||d.slug, rows:rows.filter(s=>s.dept===d.slug)}));
+    const rest=rows.filter(s=>!s.dept||!known[s.dept]);
+    if(rest.length) groups.push({ar:'غير محدد', rows:rest});
+    const shown=groups.filter(g=>g.rows.length||!q);
+    $('aList').innerHTML=shown.length?shown.map(g=>'<div class="grp"><div class="grph"><span>'+esc(g.ar)+'</span>'+
+      '<span class="gc">'+esc(String(g.rows.length))+'</span></div>'+
+      (g.rows.map(rowHtml).join('')||'<div class="msg">مفيش حد هنا.</div>')+'</div>').join(''):'<div class="msg">مفيش حد بالاسم ده.</div>';
     $('aList').querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',async()=>{
       const code=b.dataset.clear;
       b.disabled=true; b.textContent='…';
@@ -211,12 +240,15 @@ async function paintRoster(box){
   $('aSearch').addEventListener('input',e=>draw(e.target.value));
   $('aAdd').addEventListener('click',async()=>{
     const nm=$('aName').value.trim(), cd=$('aCode').value.trim();
-    const out=$('aOut'); out.innerHTML='بنضيف…';
-    const r=await rpc('admin_roster_add',{p_token:TOKEN,p_name:nm,p_new:cd,p_greet:g});
-    if(r&&r.ok){ out.innerHTML='<span style="color:#2f9e44;font-weight:700">اتضاف '+esc(r.name)+' · '+esc(r.greet)+'</span>'; setTimeout(()=>paint(),800); }
+    const out=$('aOut');
+    if(!dp){ out.innerHTML='<span class="err">اختار القسم الأول.</span>'; return; }
+    out.innerHTML='بنضيف…';
+    const r=await rpc('admin_roster_add',{p_token:TOKEN,p_name:nm,p_new:cd,p_greet:g,p_dept:dp});
+    if(r&&r.ok){ out.innerHTML='<span style="color:#2f9e44;font-weight:700">اتضاف '+esc(r.name)+' · '+esc(r.greet)+(r.dept_ar?' · '+esc(r.dept_ar):'')+'</span>'; setTimeout(()=>paint(),800); }
     else if(r&&r.reason==='dup'){ out.innerHTML='<span class="err">الكود ده مسجل باسم '+esc(r.name||'')+'</span>'; }
     else if(r&&r.reason==='bad_code'){ out.innerHTML='<span class="err">الكود لازم ٨ أرقام.</span>'; }
     else if(r&&r.reason==='bad_name'){ out.innerHTML='<span class="err">اكتب الاسم كامل.</span>'; }
+    else if(r&&r.reason==='bad_dept'){ out.innerHTML='<span class="err">القسم مش معروف، جرّب تختاره تاني.</span>'; }
     else { out.innerHTML='<span class="err">مش قادر أضيف دلوقتي.</span>'; }
   });
 }
