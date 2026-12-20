@@ -1457,7 +1457,7 @@ gcode.addEventListener('keydown', e => { if(e.key === 'Enter') submitCode(); });
   if(!saved){ showGate(''); return; }
   try {
     const res = await tryLogin(saved);
-    if(res.ok){ setAllDep(res.all_departments); if(res.dept) setDept(res.dept); openApp(); return; }
+    if(res.ok){ setAllDep(res.all_departments); if(res.dept && !(allDep() && localStorage.getItem('ahst_dept'))) setDept(res.dept); openApp(); return; }
     showGate(MSG[res.reason] || MSG.net);
   } catch(e){ showGate(MSG.net); }
 })();
