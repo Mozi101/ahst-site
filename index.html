@@ -293,6 +293,16 @@
   .prow span{color:#6A6D73}
   .prow b{font-size:18px}
   .pcode{font-family:'IBM Plex Mono',monospace;letter-spacing:.12em}
+  .pswitch{margin-top:14px}
+  .psw-h{font-family:'Baloo Bhaijaan 2';font-size:17px;padding:14px 0 2px}
+  .psw-hint{font-size:13px;color:#6A6D73;padding:2px 0 12px;line-height:1.55}
+  .psw-list{display:flex;flex-wrap:wrap;gap:10px;padding:0 0 12px}
+  .psw-b{background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:var(--sh-sm);
+    padding:10px 16px;font-family:'Baloo Bhaijaan 2';font-size:16px;color:var(--ink);cursor:pointer}
+  .psw-b.on{background:#B7F5A8}
+  .psw-b:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  .psw-b[disabled]{opacity:.5}
+  .psw-msg{font-size:14px;color:#B4392F;padding:0 0 10px;line-height:1.5}
   .zipbox{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
   .zbtn{background:var(--c,#FFD84D);color:var(--fg,#111114);border:3px solid var(--ink);border-radius:16px;
     box-shadow:var(--sh-sm);padding:11px 16px;font-family:'Baloo Bhaijaan 2';font-size:16px;cursor:pointer}
@@ -1319,6 +1329,46 @@ function paintProfile(){
   const nm = localStorage.getItem('ahst_name') || '';
   if(profName) profName.textContent = nm ? nm.split(' ')[0] : 'أنا';
 }
+const ALDEP_KEY = 'ahst_alldep';
+const allDep = () => localStorage.getItem(ALDEP_KEY) === '1';
+function setAllDep(v){ if(v) localStorage.setItem(ALDEP_KEY,'1'); else localStorage.removeItem(ALDEP_KEY); }
+function deptSwitchHTML(){
+  const cur = localStorage.getItem('ahst_dept') || '';
+  const list = (DEPTS && DEPTS.length) ? DEPTS : DEPTS_BUILTIN;
+  const btns = list.map(d => '<button type="button" class="psw-b' + (d.slug===cur?' on':'') + '" data-slug="' + escD(d.slug) + '" aria-pressed="' + (d.slug===cur) + '">' + escD(d.ar || d.slug) + '</button>').join('');
+  return '<div class="pcard pswitch">' +
+    '<div class="psw-h">تبديل القسم</div>' +
+    '<div class="psw-hint">الحساب ده بيشوف الأقسام كلها. اختار القسم اللي تحب تشوفه.</div>' +
+    '<div class="psw-list" id="pswList">' + btns + '</div>' +
+    '<div class="psw-msg" id="pswMsg"></div></div>';
+}
+async function switchDept(slug){
+  const cur = localStorage.getItem('ahst_dept') || '';
+  if(!slug || slug === cur) return;
+  const box = document.getElementById('pswList'), msg = document.getElementById('pswMsg');
+  if(box) box.querySelectorAll('.psw-b').forEach(b => b.disabled = true);
+  if(msg) msg.textContent = 'بنبدّل القسم…';
+  let j = null;
+  try { j = await rpc('site_login', {p_code: meCode(), p_device: DEV, p_dept: slug}); } catch(e){}
+  if(j && j.ok){
+    setAllDep(j.all_departments);
+    setDept(j.dept || slug);
+    sessionStorage.setItem('ahst_skipgate','1');
+    location.reload();
+    return;
+  }
+  if(box) box.querySelectorAll('.psw-b').forEach(b => b.disabled = false);
+  if(msg){
+    if(j && j.reason === 'dept') msg.textContent = 'القسم ده مش متاح للحساب ده.';
+    else if(j && j.reason === 'not_logged_in') msg.textContent = 'سجّل دخولك تاني بالكود.';
+    else msg.textContent = 'مش قادر أبدّل القسم دلوقتي، جرّب تاني.';
+  }
+}
+function wireDeptSwitch(){
+  const box = document.getElementById('pswList');
+  if(!box) return;
+  box.querySelectorAll('.psw-b').forEach(b => b.addEventListener('click', () => switchDept(b.dataset.slug)));
+}
 function openApp(){
   gate.classList.add('off'); document.body.classList.add('in');
   if(lo) lo.hidden = false;
@@ -1346,13 +1396,15 @@ function openProfile(){
       <div class="prow"><span>القسم</span><b>${localStorage.getItem('ahst_dept_name')||'—'}</b></div>
       <div class="prow"><span>ملفات محفوظة</span><b>${ar(favs().length)}</b></div>
     </div>
+    ${allDep() ? deptSwitchHTML() : ''}
     <button class="kback" id="plogout">تسجيل خروج</button>`;
   const pl = document.getElementById('plogout');
   if(pl) pl.addEventListener('click', ()=>{ lo.click(); });
+  wireDeptSwitch();
   subject.classList.add('open');
   document.body.classList.add('subj');
   subject.scrollTop = 0;
-  requestAnimationFrame(()=>{ const pc=document.querySelector('.pcard'); if(pc) pc.classList.add('in'); });
+  requestAnimationFrame(()=>{ document.querySelectorAll('.pcard').forEach(pc=>pc.classList.add('in')); });
 }
 if(lo) lo.addEventListener('click', async ()=>{
   const c = localStorage.getItem(CODE_KEY) || '';
@@ -1364,6 +1416,7 @@ if(lo) lo.addEventListener('click', async ()=>{
     });
   } catch(e){}
   localStorage.removeItem(CODE_KEY);
+  localStorage.removeItem(ALDEP_KEY);
   gcode.value = ''; gmsg.textContent = '';
   lo.hidden = true;
   if(profBtn) profBtn.hidden = true;
@@ -1382,6 +1435,7 @@ async function submitCode(){
   if(res.ok){
     localStorage.setItem(CODE_KEY, code);
     if(res.name) localStorage.setItem('ahst_name', res.name);
+    setAllDep(res.all_departments);
     setDept(res.dept || gDept);
     gmsg.textContent = '';
     if(!sameSet(res.dept || gDept)){ sessionStorage.setItem('ahst_skipgate','1'); location.reload(); return; }
@@ -1403,7 +1457,7 @@ gcode.addEventListener('keydown', e => { if(e.key === 'Enter') submitCode(); });
   if(!saved){ showGate(''); return; }
   try {
     const res = await tryLogin(saved);
-    if(res.ok){ if(res.dept) setDept(res.dept); openApp(); return; }
+    if(res.ok){ setAllDep(res.all_departments); if(res.dept) setDept(res.dept); openApp(); return; }
     showGate(MSG[res.reason] || MSG.net);
   } catch(e){ showGate(MSG.net); }
 })();
