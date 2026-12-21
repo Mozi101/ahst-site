@@ -245,6 +245,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <button class="tab on" data-tab="roster">الطلبة</button>
     <button class="tab" data-tab="files">الملفات</button>
     <button class="tab" data-tab="ann">إشعار</button>
+    <button class="tab" data-tab="site">الموقع</button>
     <button class="tab" data-tab="stats">الإحصائيات</button>
     <button class="tab" data-tab="admins">المشرفين</button>
     <button class="tab" data-tab="audit">السجل</button>
@@ -253,6 +254,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <section id="tab-roster"><div id="rlist"></div></section>
   <section id="tab-files" class="hide"></section>
   <section id="tab-ann" class="hide"></section>
+  <section id="tab-site" class="hide"></section>
   <section id="tab-stats" class="hide"></section>
   <section id="tab-admins" class="hide"></section>
   <section id="tab-audit" class="hide"></section>
@@ -356,11 +358,11 @@ function paintWho(){
 /* owner-only screens are not offered to a lower admin at all (the server still guards them) */
 function paintTabs(){
   const owner=ROLE==='owner';
-  ['stats','admins','audit'].forEach(k=>{
+  ['stats','admins','audit','site'].forEach(k=>{
     const b=document.querySelector('.tab[data-tab="'+k+'"]');
     if(b) b.classList.toggle('hide',!owner);
   });
-  if(!owner && ['stats','admins','audit'].includes(CURTAB)) go('roster');
+  if(!owner && ['stats','admins','audit','site'].includes(CURTAB)) go('roster');
 }
 let CURTAB='roster';
 function logout(msg){
@@ -435,11 +437,12 @@ function go(t){
   if(btn&&btn.classList.contains('hide')) t='roster';
   CURTAB=t;
   document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['roster','files','ann','stats','admins','audit','set'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==t));
+  ['roster','files','ann','site','stats','admins','audit','set'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==t));
   if(t==='roster') loadRoster();
   if(t==='files') paintFiles();
   if(t==='ann') paintAnn();
   if(t==='stats') paintStats(); else stopStats();
+  if(t==='site') paintSite(); else stopSite();
   if(t==='set') paintSettings();
   if(t==='admins') paintAdmins();
   if(t==='audit') paintAudit();
@@ -900,6 +903,73 @@ function siteKind(k){
   return M[k]||k||'—';
 }
 
+
+/* ---------- site: maintenance switch (owner only, server decides) ---------- */
+let SITET=null, SITE={on:false,message:'',since:null};
+function stopSite(){ if(SITET){ clearInterval(SITET); SITET=null; } }
+function siteWhen(ts){
+  if(!ts) return '';
+  const d=new Date(ts); if(isNaN(d)) return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function paintSite(){
+  stopSite();
+  const box=$('tab-site');
+  const ownerNote=ROLE==='owner'?'':'<span class="hint">للمالك بس</span>';
+  box.innerHTML='<div class="card"><h2>الموقع '+ownerNote+'</h2>'+
+    '<div class="tiny">ده اللي بيتحكم في اللي الطلبة بيشوفوه لما يفتحوا الموقع. لوحة التحكم والبوت شغالين عادي في كل الحالات.</div>'+
+    '<div id="siteState" class="msg">بنجيب الحالة…</div>'+
+    '<label class="lbl">رسالة الصيانة</label>'+
+    '<textarea class="inp" id="siteMsg" rows="4" placeholder="مثال: بنعمل صيانة سريعة في الموقع، بنرجع تاني في أقرب وقت."></textarea>'+
+    '<div class="tiny">دي الرسالة اللي بتظهر للطلبة تحت العنوان. سيبها فاضية لو عايز الكلام الافتراضي.</div>'+
+    '<div class="chips" style="margin-top:10px"><button class="chip" id="siteSave">احفظ الرسالة</button></div>'+
+    '<button class="btn" id="siteToggle" disabled>…</button>'+
+    '<div class="msg" id="siteM"></div></div>';
+  $('siteSave').addEventListener('click',async()=>{
+    const m=$('siteM'); m.className='msg'; m.textContent='بنحفظ…';
+    const r=await rpc('admin_maintenance_set',{p_token:T,p_on:SITE.on,p_message:$('siteMsg').value});
+    if(auth(r)) return;
+    if(r&&r.ok){ SITE=r; paintSiteState(); m.className='msg ok'; m.textContent='الرسالة اتحفظت.'; }
+    else { m.className='msg err'; m.textContent=why(r); }
+  });
+  $('siteToggle').addEventListener('click',async()=>{
+    const m=$('siteM'); const next=!SITE.on;
+    m.className='msg'; m.textContent=next?'بنقفل الموقع…':'بنفتح الموقع…';
+    const r=await rpc('admin_maintenance_set',{p_token:T,p_on:next,p_message:$('siteMsg').value});
+    if(auth(r)) return;
+    if(r&&r.ok){ SITE=r; paintSiteState(); m.className='msg ok'; m.textContent=next?'الموقع بقى تحت الصيانة.':'الموقع رجع زي ما كان.'; }
+    else { m.className='msg err'; m.textContent=why(r); }
+  });
+  loadSiteState(true);
+  SITET=setInterval(()=>{ if(CURTAB==='site') loadSiteState(false); else stopSite(); },10000);
+}
+async function loadSiteState(show){
+  if(show){ const s=$('siteState'); if(s){ s.className='msg'; s.textContent='بنجيب الحالة…'; } }
+  const j=await rpc('admin_maintenance_get',{p_token:T});
+  if(auth(j)) return;
+  const s=$('siteState'); if(!s) return;
+  if(!j||!j.ok){ s.className='msg err'; s.textContent=why(j); return; }
+  SITE=j;
+  const box=$('siteMsg');
+  if(box && document.activeElement!==box) box.value=j.message||'';
+  paintSiteState();
+}
+function paintSiteState(){
+  const s=$('siteState'); if(!s) return;
+  if(SITE.on){
+    s.className='msg err';
+    s.innerHTML='<b>الموقع دلوقتي: تحت الصيانة</b>'+(SITE.since?' · من '+esc(siteWhen(SITE.since)):'')+
+      '<br><span class="tiny">الطلبة بيشوفوا شاشة الصيانة بدل الموقع.</span>';
+  } else {
+    s.className='msg ok';
+    s.innerHTML='<b>الموقع دلوقتي: شغال</b><br><span class="tiny">الطلبة بيدخلوا الموقع عادي.</span>';
+  }
+  const b=$('siteToggle');
+  if(b){ b.disabled=false; b.className='btn '+(SITE.on?'':'danger');
+    b.textContent=SITE.on?'افتح الموقع تاني':'اقفل الموقع (صيانة)'; }
+}
+
 /* ---------- settings: own password ---------- */
 function paintSettings(){
   $('tab-set').innerHTML='<div class="card"><h2>حسابك</h2>'+
@@ -926,7 +996,8 @@ const ANAME={login:'دخول',logout:'خروج',refused:'محاولة مرفوض
   delete_object:'مسح من التخزين',announce:'إشعار للدفعة',file_add:'إضافة ملف',file_rename:'تغيير عنوان',
   file_replace:'استبدال ملف',file_delete:'حذف ملف',roster_add:'إضافة طالب',roster_rename:'تغيير اسم',
   student_code:'تغيير كود',student_active:'وقف/تشغيل',student_dept:'نقل قسم',student_delete:'حذف طالب',
-  session_reset:'قفل جلسة',device_limit:'حد الأجهزة',device_unbind:'فصل جهاز',binding_clear:'فصل كل الأجهزة'};
+  session_reset:'قفل جلسة',device_limit:'حد الأجهزة',device_unbind:'فصل جهاز',binding_clear:'فصل كل الأجهزة',
+  maintenance_set:'حالة الموقع'};
 function aName(a){ return ANAME[a]||a||'—'; }
 function tsShort(ts){
   const d=new Date(ts); if(isNaN(d)) return '';
