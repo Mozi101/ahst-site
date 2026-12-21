@@ -471,6 +471,50 @@
     .top .in{padding-inline:64px}
   }
 
+
+/* ── exam countdown bar ───────────────────────────────────────── */
+:root{--cdh:51px}
+.cd{position:fixed;top:64px;inset-inline:0;z-index:52;background:#B7F5A8;
+  border-bottom:3px solid var(--ink);
+  transition:transform .3s var(--ease),background .35s var(--ease)}
+.cd.live{background:#FFD84D}
+.cd.done{background:#F0DAC0}
+body.subj .cd{transform:translateY(calc(-100% - 64px))}
+body.nocd .cd{display:none}
+.cd .in{max-width:620px;margin:0 auto;height:48px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.cd .tag{flex:0 0 auto;font-family:'Baloo Bhaijaan 2';font-size:11.5px;line-height:1.45;background:#fff;
+  border:2px solid var(--ink);border-radius:999px;padding:1px 8px 2px;box-shadow:2px 2px 0 var(--ink);
+  transform:rotate(-3deg);white-space:nowrap}
+.cd .ex{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.cd .ex .ar{font-family:'Baloo Bhaijaan 2';font-size:14px;font-weight:800;line-height:1.15;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd .ex .en{font-family:'Almarai';font-size:9.5px;font-weight:700;line-height:1.25;color:#3C5C34;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cd.live .ex .en,.cd.done .ex .en{color:#4A4D53}
+.cd .units{flex:0 0 auto;display:flex;align-items:center;gap:6px}
+.cd .u{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:33px;
+  background:#FFFDF8;border:2px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);
+  padding:2px 4px 3px}
+.cd .n{display:flex;direction:ltr;font-family:'Baloo Bhaijaan 2';font-weight:800;font-size:16px;line-height:1.15}
+.cd .n i{font-style:normal;display:block;width:9.5px;text-align:center}
+.cd .k{font-family:'Almarai';font-size:8.5px;font-weight:700;line-height:1.3;color:#4A4D53}
+.cd .msg{flex:0 0 auto;font-family:'Baloo Bhaijaan 2';font-size:12px;line-height:1.45;
+  background:#FFFDF8;border:2px solid var(--ink);border-radius:999px;box-shadow:2px 2px 0 var(--ink);
+  padding:2px 10px 3px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.cd .msg[hidden],.cd .units[hidden]{display:none}
+
+/* the bar sits right under the site header, so only the hero moves down */
+.hero{padding-top:calc(96px + var(--cdh))}
+@media (min-width:768px){
+  .cd .in{max-width:none;padding-inline:40px}
+  .hero{padding-top:calc(120px + var(--cdh))}
+}
+@media (min-width:1200px){.cd .in{padding-inline:64px}}
+@media (min-width:1200px){.hero{padding-top:calc(132px + var(--cdh))}}
+
+body.nocd .hero{padding-top:96px}
+@media (min-width:768px){body.nocd .hero{padding-top:120px}}
+@media (min-width:1200px){body.nocd .hero{padding-top:132px}}
 </style>
 </head>
 <body>
@@ -498,6 +542,20 @@
 </div>
 
 <div class="prog" id="prog"></div>
+
+<div class="cd" id="cd" role="status" aria-label="العد التنازلي للامتحان">
+  <div class="in">
+    <span class="tag" id="cdTag">باقي على</span>
+    <span class="ex"><b class="ar" id="cdAr">بيولوجي</b><span class="en" id="cdEn">Biology</span></span>
+    <span class="msg" id="cdMsg" hidden></span>
+    <span class="units" id="cdUnits">
+      <span class="u"><span class="n" id="cdD"><i>0</i><i>0</i><i>0</i></span><span class="k">يوم</span></span>
+      <span class="u"><span class="n" id="cdH"><i>0</i><i>0</i><i>0</i></span><span class="k">ساعة</span></span>
+      <span class="u"><span class="n" id="cdM"><i>0</i><i>0</i><i>0</i></span><span class="k">دقيقة</span></span>
+      <span class="u"><span class="n" id="cdS"><i>0</i><i>0</i><i>0</i></span><span class="k">ثانية</span></span>
+    </span>
+  </div>
+</div>
 
 <header class="top" id="top">
   <div class="in">
@@ -1775,6 +1833,99 @@ if(document.fonts && document.fonts.ready){
   document.fonts.ready.then(()=>setTimeout(boot, 20));
 } else { setTimeout(boot, 120); }
 onScroll();
+</script>
+<script>
+/* exam countdown — nearest upcoming exam per department, 9:00 Cairo (UTC+2) */
+(function(){
+  var CD=document.getElementById('cd'); if(!CD) return;
+  var DUR=7200000, timer=null;
+  var NUT=[
+    {ar:'بيولوجي',            en:'Biology',                t:Date.UTC(2026,11,27,7,0,0)},
+    {ar:'تكنولوجيا المعلومات', en:'Information System',      t:Date.UTC(2026,11,31,7,0,0)},
+    {ar:'ميكروبيولوجي',       en:'Basics of Microbiology',  t:Date.UTC(2027,0,3,7,0,0)},
+    {ar:'كيمياء عامة',        en:'General Chemistry',       t:Date.UTC(2027,0,5,7,0,0)},
+    {ar:'فسيولوجي',           en:'Physiology',              t:Date.UTC(2027,0,11,7,0,0)},
+    {ar:'إنجليزي',            en:'English',                 t:Date.UTC(2027,0,14,7,0,0)},
+    {ar:'مصطلحات طبية',       en:'Medical Terminology',     t:Date.UTC(2027,0,17,7,0,0)}
+  ];
+  var MED=[
+    {ar:'أساسيات الفيزياء',   en:'Fundamentals of Physics', t:Date.UTC(2026,11,29,7,0,0)},
+    {ar:'تكنولوجيا المعلومات', en:'Information System',      t:Date.UTC(2026,11,31,7,0,0)},
+    {ar:'ميكروبيولوجي',       en:'Basics of Microbiology',  t:Date.UTC(2027,0,3,7,0,0)},
+    {ar:'كيمياء عامة',        en:'General Chemistry',       t:Date.UTC(2027,0,5,7,0,0)},
+    {ar:'فسيولوجي',           en:'Physiology',              t:Date.UTC(2027,0,11,7,0,0)},
+    {ar:'إنجليزي',            en:'English',                 t:Date.UTC(2027,0,14,7,0,0)},
+    {ar:'مصطلحات طبية',       en:'Medical Terminology',     t:Date.UTC(2027,0,17,7,0,0)}
+  ];
+  var BY_DEPT={'nutrition':NUT,'medical-equipment':MED};
+  var tagEl=document.getElementById('cdTag'), arEl=document.getElementById('cdAr'),
+      enEl=document.getElementById('cdEn'), msgEl=document.getElementById('cdMsg'),
+      unitsEl=document.getElementById('cdUnits'),
+      cell={d:document.getElementById('cdD'),h:document.getElementById('cdH'),
+            m:document.getElementById('cdM'),s:document.getElementById('cdS')};
+  function setText(el,v){ if(el.textContent!==v) el.textContent=v; }
+  function setCell(el,val){
+    var s=String(val); if(s.length<2) s='0'+s; if(s.length>3) s=s.slice(-3);
+    var n=s.length, spans=el.children, i, k=3-n, sp, ch;
+    for(i=0;i<3;i++){
+      sp=spans[i];
+      if(i<k){ if(sp.style.display!=='none'){ sp.style.display='none'; sp.textContent='0'; } }
+      else{
+        if(sp.style.display==='none') sp.style.display='';
+        ch=s.charAt(i-k); if(sp.textContent!==ch) sp.textContent=ch;
+      }
+    }
+  }
+  function dept(){
+    try{ return localStorage.getItem('ahst_dept')||''; }catch(e){ return ''; }
+  }
+  function sched(){
+    var d=dept();
+    if(!d) return NUT;
+    return BY_DEPT[d] || null;
+  }
+  function apply(){
+    var list=sched(), now=Date.now(), i, cur=-1, live=false, left;
+    document.body.classList.toggle('nocd', !list);
+    if(!list) return;
+    for(i=0;i<list.length;i++){ if(now < list[i].t+DUR){ cur=i; live=now>=list[i].t; break; } }
+    if(cur<0){
+      CD.className='cd done';
+      setText(tagEl,'خلص');
+      setText(arEl,'الامتحانات خلصت');
+      setText(enEl,'First term is over');
+      msgEl.hidden=false; unitsEl.hidden=true;
+      setText(msgEl,'بالتوفيق في النتيجة');
+      return;
+    }
+    if(live){
+      CD.className='cd live';
+      setText(tagEl,'دلوقتي');
+      setText(arEl,list[cur].ar);
+      setText(enEl,list[cur].en);
+      msgEl.hidden=false; unitsEl.hidden=true;
+      setText(msgEl,'الامتحان شغال — بالتوفيق');
+      return;
+    }
+    CD.className='cd';
+    setText(tagEl,'باقي على');
+    setText(arEl,list[cur].ar);
+    setText(enEl,list[cur].en);
+    msgEl.hidden=true; unitsEl.hidden=false;
+    left=list[cur].t-now;
+    setCell(cell.d, Math.floor(left/86400000));
+    setCell(cell.h, Math.floor(left/3600000)%24);
+    setCell(cell.m, Math.floor(left/60000)%60);
+    setCell(cell.s, Math.floor(left/1000)%60);
+  }
+  function tick(){
+    apply();
+    clearTimeout(timer);
+    timer=setTimeout(tick, 1000-(Date.now()%1000)+10);
+  }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ clearTimeout(timer); tick(); } });
+  tick();
+})();
 </script>
 </body>
 </html>
