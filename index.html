@@ -621,8 +621,7 @@ html.mt-on body>*:not(#mt){display:none !important}
   var last=null;
   try{ last=JSON.parse(sessionStorage.getItem('ahst_mt')||'null'); }catch(x){}
   if(last&&last.on&&!OWN) show(last);
-  if(document.readyState==='loading'){ window.__mtP=null; document.addEventListener('DOMContentLoaded',function(){ window.__mtP=check(); }); }
-  else { window.__mtP=check(); }
+  window.__mtP=check();
   setInterval(function(){ if(document.documentElement.classList.contains('mt-on')) check(); },20000);
 })();
 </script>
