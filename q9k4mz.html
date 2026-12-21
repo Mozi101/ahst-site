@@ -170,13 +170,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tiny{font-size:12px;color:var(--muted)}
 
 /* files */
-.filecard{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed #E0C9A8}
+.filecard{display:flex;flex-direction:column;gap:3px;padding:12px 0;border-bottom:2px dashed #E0C9A8}
 .filecard:last-child{border-bottom:0}
-.filecard .g{flex:1;min-width:0}
-.filecard .t{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filecard .fhead{display:flex;align-items:baseline;gap:10px;width:100%}
+.filecard .t{flex:1;min-width:0;font-weight:700;font-size:14.5px;line-height:1.45;
+  overflow-wrap:anywhere;word-break:break-word}
 .filecard .p{font-size:11.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.filecard .sz{font-size:11.5px;color:var(--muted);flex:0 0 auto}
+.filecard .sz{flex:0 0 auto;font-size:11.5px;color:var(--muted);white-space:nowrap;direction:ltr;
+  background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:0 8px}
+.filecard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.filecard .acts .btn.sm{padding:6px 14px;font-size:13.5px}
 .prog{height:10px;border:2.5px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden;margin-top:10px}
 .prog i{display:block;height:100%;width:0;background:var(--green);transition:width .2s linear}
 .pick{display:block;border:2.5px dashed var(--ink);border-radius:var(--r-md);padding:14px;text-align:center;
@@ -726,12 +730,12 @@ async function loadFiles(){
   files.forEach(f=>{ const k=f.subject+'|'+f.kind; cnt[k]=Math.max(cnt[k]||0,+f.sort||0); });
   window.__FILECOUNT=cnt;
   box.innerHTML=files.length?files.map(f=>
-    '<div class="filecard" data-f="'+f.id+'"><span class="g"><span class="t">'+esc(f.title||'')+'</span>'+
-    '<span class="p">'+esc(f.path||'')+'</span></span>'+
-    '<span class="sz">'+esc(fmtSize(f.size_bytes))+'</span>'+
-    '<button class="btn sm ghost" data-ren="'+f.id+'">✏️</button>'+
+    '<div class="filecard" data-f="'+f.id+'"><div class="fhead"><span class="t">'+esc(f.title||'')+'</span>'+
+    '<span class="sz">'+esc(fmtSize(f.size_bytes))+'</span></div>'+
+    '<span class="p">'+esc(f.path||'')+'</span>'+
+    '<div class="acts"><button class="btn sm ghost" data-ren="'+f.id+'">✏️ تعديل</button>'+
     '<button class="btn sm ghost" data-rep="'+f.id+'">استبدل</button>'+
-    '<button class="btn sm danger" data-del="'+f.id+'">حذف</button></div>').join('')
+    '<button class="btn sm danger" data-del="'+f.id+'">حذف</button></div></div>').join('')
     :'<div class="tiny">مفيش ملفات في القسم ده لسه.</div>';
   box.querySelectorAll('[data-ren]').forEach(b=>b.addEventListener('click',async()=>{
     const id=b.dataset.ren; const card=b.closest('.filecard');
