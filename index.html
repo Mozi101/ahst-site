@@ -597,18 +597,32 @@ html.mt-on body>*:not(#mt){display:none !important}
     if(e) e.hidden=true;
     document.documentElement.classList.remove('mt-on');
   }
+  var OWN='';
+  try{ OWN=localStorage.getItem('ahst_admin_token')||''; }catch(x){}
   function check(){
-    fetch(URL,{method:'POST',headers:HDR,body:'{}',cache:'no-store'})
+    return fetch(URL,{method:'POST',headers:HDR,body:JSON.stringify({p_owner:OWN}),cache:'no-store'})
       .then(function(r){ return r.json(); })
       .then(function(j){
-        try{ sessionStorage.setItem('ahst_mt', JSON.stringify(j||{})); }catch(x){}
-        if(j&&j.on){ show(j); } else { hide(); }
-      })['catch'](function(){});
+        j=j||{};
+        try{ sessionStorage.setItem('ahst_mt', JSON.stringify(j)); }catch(x){}
+        if(j.on&&j.owner&&OWN){
+          window.__ownerCode='OWNER:'+OWN;
+          hide();
+        } else if(j.on){
+          window.__ownerCode='';
+          show(j);
+        } else {
+          window.__ownerCode='';
+          hide();
+        }
+        return j;
+      })['catch'](function(){ return {}; });
   }
   var last=null;
   try{ last=JSON.parse(sessionStorage.getItem('ahst_mt')||'null'); }catch(x){}
-  if(last&&last.on) show(last);
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',check); else check();
+  if(last&&last.on&&!OWN) show(last);
+  if(document.readyState==='loading'){ window.__mtP=null; document.addEventListener('DOMContentLoaded',function(){ window.__mtP=check(); }); }
+  else { window.__mtP=check(); }
   setInterval(function(){ if(document.documentElement.classList.contains('mt-on')) check(); },20000);
 })();
 </script>
@@ -1133,7 +1147,7 @@ function api(name, body){
     body: JSON.stringify(body)
   }).then(r => r.json());
 }
-const CODE = () => localStorage.getItem('ahst_code') || '';
+const CODE = () => window.__ownerCode || localStorage.getItem('ahst_code') || '';
 function partNo(p, i){
   if(typeof p === 'number') return p;
   return p.n ?? p.part ?? p.no ?? p.index ?? (i + 1);
@@ -1349,7 +1363,7 @@ function toast(msg){
 }
 async function openFile(path){
   const w = window.open('about:blank', '_blank');
-  const code = localStorage.getItem('ahst_code') || '';
+  const code = CODE();
   try{ fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_log',{method:'POST',
     headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
     body:JSON.stringify({p_code:code,p_device:DEV,p_action:'file',p_detail:path})}); }catch(e){}
@@ -1375,7 +1389,7 @@ function bindFileRows(root){
   }));
 }
 async function signedUrl(path){
-  const code = localStorage.getItem('ahst_code') || '';
+  const code = CODE();
   try{ fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_log',{method:'POST',
     headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
     body:JSON.stringify({p_code:code,p_device:DEV,p_action:'file',p_detail:path})}); }catch(e){}
@@ -1532,7 +1546,7 @@ if(profBtn) profBtn.addEventListener('click', openProfile);
 
 function openProfile(){
   const nm = localStorage.getItem('ahst_name') || 'طالب';
-  const code = localStorage.getItem('ahst_code') || '';
+  const code = window.__ownerCode ? 'المالك' : (localStorage.getItem('ahst_code') || '');
   const c = {color:'#B7F5A8', fg:'#111114'};
   sTop.style.setProperty('--c', c.color); sTop.style.setProperty('--fg', c.fg);
   subject.style.setProperty('--c', c.color); sEnd.style.setProperty('--c', c.color); sEnd.style.setProperty('--fg', c.fg);
@@ -1605,6 +1619,19 @@ async function submitCode(){
 gbtn.addEventListener('click', submitCode);
 gcode.addEventListener('keydown', e => { if(e.key === 'Enter') submitCode(); });
 (async () => {
+  let mt = {};
+  try { mt = await (window.__mtP || Promise.resolve({})); } catch(e){ mt = {}; }
+  if(window.__ownerCode){
+    try {
+      const own = await tryLogin(window.__ownerCode);
+      if(own && own.ok){
+        setAllDep(true);
+        if(!localStorage.getItem('ahst_dept') && own.dept) setDept(own.dept);
+        openApp(); return;
+      }
+    } catch(e){}
+  }
+  if(mt && mt.on) return;
   const saved = localStorage.getItem(CODE_KEY);
   if(!saved){ showGate(''); return; }
   try {
@@ -1632,7 +1659,7 @@ function openPanel(t){pTitle.textContent=t;panel.classList.add('on');panel.setAt
   panel.scrollTop=0;document.body.style.overflow='hidden';}
 function closePanel(){panel.classList.remove('on');panel.setAttribute('aria-hidden','true');document.body.style.overflow='';}
 if(pBack)pBack.addEventListener('click',closePanel);
-const meCode=()=>localStorage.getItem('ahst_code')||'';
+const meCode=()=>window.__ownerCode||localStorage.getItem('ahst_code')||'';
 function needLogin(){ if(!meCode()){ toast('سجّل دخولك بالكود الأول.'); showGate(''); return true; } return false; }
 const qAskBtn=document.getElementById('qAsk'),qQuizBtn=document.getElementById('qQuiz');
 if(qAskBtn)qAskBtn.addEventListener('click',()=>{ if(needLogin())return; openPanel('اسأل سؤال'); renderAsk(); });
