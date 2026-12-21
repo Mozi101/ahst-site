@@ -839,32 +839,61 @@ async function paintStats(){
   const box=$('tab-stats');
   const ownerNote=ROLE==='owner'?'':'<span class="hint">للمالك بس</span>';
   box.innerHTML='<div class="card"><h2>الإحصائيات '+ownerNote+'</h2>'+
-    '<div class="tiny">أرقام حقيقية من قاعدة البيانات، وبتتحدث لوحدها كل 15 ثانية.</div>'+
+    '<div class="tiny">أرقام حقيقية من قاعدة البيانات: إجابات، دقة لكل مادة ومحاضرة، جلسات، غرف، والموقع. بتتحدث لوحدها كل 3 ثواني.</div>'+
     '<div class="chips" id="stDays" style="margin:10px 0 4px">'+[7,30,90].map(d=>'<button class="chip'+(STATD===d?' on':'')+'" data-sd="'+d+'">'+d+' يوم</button>').join('')+'</div>'+
     '<div class="tiny" id="stWhen"></div><div id="stBody"><div class="msg">بنجيب…</div></div></div>';
   document.querySelectorAll('#stDays .chip').forEach(b=>b.addEventListener('click',()=>{
     STATD=+b.dataset.sd; document.querySelectorAll('#stDays .chip').forEach(x=>x.classList.toggle('on',x===b)); refreshStats(true);
   }));
   refreshStats(true);
-  STATT=setInterval(()=>{ if(CURTAB==='stats') refreshStats(false); else stopStats(); },15000);
+  STATT=setInterval(()=>{ if(CURTAB==='stats') refreshStats(false); else stopStats(); },3000);
 }
 async function refreshStats(showLoading){
   const b=$('stBody'); if(!b) return;
   if(showLoading) b.innerHTML='<div class="msg">بنجيب…</div>';
-  const j=await rpc('admin_stats',{p_token:T,p_days:STATD});
+  const j=await rpc('admin_stats_full',{p_token:T,p_days:STATD});
   if(auth(j)) return;
   if(!j||!j.ok){ b.innerHTML=refusal(j); stopStats(); return; }
-  const t=j.totals||{};
   const when=$('stWhen');
-  if(when) when.textContent='آخر تحديث '+tsShort(new Date().toISOString());
-  const rows=(arr,label)=>((arr&&arr.length)?arr.map(r=>'<div class="logrow"><span class="g"><span class="t">'+esc(r.title||r.name||r.d||'')+'</span>'+
-      ((r.code)?('<span class="p">'+esc(r.code)+'</span>'):'')+'</span><span class="badge">'+esc(r.n==null?0:r.n)+'</span></div>').join('')
-    :'<div class="tiny">مفيش بيانات.</div>');
-  b.innerHTML='<div class="chips">'+[['طلبة',t.students],['أجهزة',t.bound],['دخول',t.logins],['ملفات',t.files],['أسئلة',t.asks],['طلبات',t.requests]]
-      .map(x=>'<span class="chip">'+esc(x[0])+': '+ar(x[1]==null?0:x[1])+'</span>').join('')+'</div>'+
-    '<div class="sect" style="margin-top:12px"><div class="sh">باليوم<div class="tiny">'+STATD+' يوم</div></div>'+rows(j.by_day)+'</div>'+
-    '<div class="sect"><div class="sh">أكتر ملفات اتفتحت<div></div></div>'+rows(j.by_file)+'</div>'+
-    '<div class="sect"><div class="sh">أكتر طلبة نشاطاً<div></div></div>'+rows(j.by_student)+'</div>';
+  if(when) when.textContent='آخر تحديث '+tsShort(new Date().toISOString())+' · بيتحدث لوحده كل 3 ثواني';
+  if(!b.dataset.built){
+    b.innerHTML=
+      '<div class="chips" id="stTop"></div>'+
+      '<div class="sect" style="margin-top:12px"><div class="sh">باليوم<div class="tiny">إجابات / صح</div></div><div id="stDay"></div></div>'+
+      '<div class="sect"><div class="sh">الدقة لكل مادة<div></div></div><div id="stSubj"></div></div>'+
+      '<div class="sect"><div class="sh">الدقة لكل محاضرة<div></div></div><div id="stLec"></div></div>'+
+      '<div class="sect"><div class="sh">الطلبة<div class="tiny">الأكتر نشاطاً</div></div><div id="stStu"></div></div>'+
+      '<div class="sect"><div class="sh">آخر الجلسات<div></div></div><div id="stSess"></div></div>'+
+      '<div class="sect"><div class="sh">الغرف<div></div></div><div id="stRooms"></div></div>'+
+      '<div class="sect"><div class="sh">الموقع<div></div></div><div id="stSite"></div></div>';
+    b.dataset.built='1';
+  }
+  const t=j.totals||{};
+  const acc=(t.answers?Math.round(100*t.correct/t.answers):0);
+  const chip=(l,v)=>'<span class="chip">'+l+': '+ar(v==null?0:v)+'</span>';
+  $('stTop').innerHTML=chip('طلبة',t.students)+chip('نشطين',t.active_students)+chip('إجابات',t.answers)+
+    chip('دقة',acc+'%')+chip('جلسات',t.sessions)+chip('غرف',t.rooms)+chip('الموقع',t.site_events)+chip('أسئلة',t.asks);
+  const bar=n=>'<span class="badge'+(n>=70?' dev':(n<40?' warn':''))+'">'+ar(n)+'%</span>';
+  const line=(t1,t2,badge)=>'<div class="logrow"><span class="g"><span class="t">'+esc(t1)+'</span>'+(t2?'<span class="p">'+esc(t2)+'</span>':'')+'</span>'+badge+'</div>';
+  const empty=w=>'<div class="tiny">'+w+'</div>';
+  $('stDay').innerHTML=(j.by_day||[]).map(r=>line(r.d, r.n+' إجابة · '+r.c+' صح', '<span class="badge">'+ar(r.n)+'</span>')).join('')||empty('مفيش إجابات في الفترة دي.');
+  $('stSubj').innerHTML=(j.by_subject||[]).map(r=>line(subjAr(r.subject), r.n+' إجابة · '+r.c+' صح', bar(r.acc||0))).join('')||empty('مفيش بيانات.');
+  $('stLec').innerHTML=(j.by_lecture||[]).slice(0,20).map(r=>line(r.title, (r.subject?subjAr(r.subject)+' · ':'')+r.n+' إجابة', bar(r.acc||0))).join('')||empty('مفيش بيانات.');
+  $('stStu').innerHTML=(j.by_student||[]).slice(0,25).map(r=>line(r.name||r.code, (r.code||'')+' · '+r.n+' إجابة · آخر '+String(r.last_at||'').slice(0,10), bar(r.acc||0))).join('')||empty('مفيش نشاط للطلبة.');
+  $('stSess').innerHTML=(j.sessions_recent||[]).slice(0,15).map(r=>line(r.name||('chat '+r.id), (r.mode||'')+' · '+(r.subject?subjAr(r.subject):'')+' · '+r.correct+'/'+r.qcount, '<span class="badge">'+tsShort(r.started_at)+'</span>')).join('')||empty('مفيش جلسات.');
+  $('stRooms').innerHTML=(j.rooms_recent||[]).map(r=>line(r.code||('#'+r.id), (r.kind||'')+' · '+(r.subject?subjAr(r.subject):'')+' · '+r.players+' لاعب', '<span class="badge">'+esc(r.status||'')+'</span>')).join('')||empty('مفيش غرف في الفترة دي.');
+  const se=(j.site&&j.site.events)||[];
+  $('stSite').innerHTML=(se.map(e=>line(siteKind(e.kind),'','<span class="badge">'+ar(e.n)+'</span>')).join('')||empty('مفيش أحداث.'))+
+    '<div class="tiny" style="margin-top:6px">أجهزة نشطة: '+ar((j.site||{}).devices||0)+' · طلبة دخلوا الموقع: '+ar((j.site||{}).active_codes||0)+'</div>';
+}
+function subjAr(sl){
+  if(!sl) return 'غير محدد';
+  const d=SUBS.find(x=>x.slug===sl);
+  return d?(d.ar||d.en||sl):sl;
+}
+function siteKind(k){
+  const M={login:'دخول',file:'فتح ملف',quiz:'اختبار',ask:'سؤال',room:'غرفة',device:'جهاز'};
+  return M[k]||k||'—';
 }
 
 /* ---------- settings: own password ---------- */
