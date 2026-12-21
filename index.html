@@ -606,7 +606,7 @@ html.mt-on body>*:not(#mt){display:none !important}
         j=j||{};
         try{ sessionStorage.setItem('ahst_mt', JSON.stringify(j)); }catch(x){}
         if(j.on&&j.owner&&OWN){
-          window.__ownerCode='OWNER:'+OWN;
+          window.__ownerCode='OWNER:'+OWN; window.__ownerToken=OWN;
           hide();
         } else if(j.on){
           window.__ownerCode='';
@@ -1750,6 +1750,14 @@ async function grade(pick){
 
 
 async function signPath(path){
+  if(window.__ownerCode){
+    try{
+      const r=await fetch(API+'/functions/v1/ahst-owner-sign',{method:'POST',headers:HDR,
+        body:JSON.stringify({owner:window.__ownerToken||'',path})});
+      const j=await r.json();
+      return (j&&j.ok&&j.url)?j.url:'';
+    }catch(e){ return ''; }
+  }
   try{
     const r=await fetch(API+'/storage/v1/object/sign/lectures/'+path,{method:'POST',headers:HDR,body:JSON.stringify({expiresIn:3600})});
     const j=await r.json();
