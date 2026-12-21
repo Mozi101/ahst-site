@@ -516,8 +516,77 @@ body.nocd .hero{padding-top:96px}
 @media (min-width:768px){body.nocd .hero{padding-top:120px}}
 @media (min-width:1200px){body.nocd .hero{padding-top:132px}}
 </style>
+
+<style id="mt-style">
+#mt{position:fixed;inset:0;z-index:99999;background:var(--paper,#F8E9D2);color:var(--ink,#111114);
+  display:flex;align-items:center;justify-content:center;
+  padding:22px 18px calc(22px + env(safe-area-inset-bottom));overflow:auto;-webkit-overflow-scrolling:touch;
+  font-family:'Almarai',system-ui,sans-serif}
+#mt[hidden]{display:none}
+html.mt-on body>*:not(#mt){display:none !important}
+#mt .mtwrap{width:100%;max-width:420px;text-align:center}
+#mt .mtlogo{display:inline-block;background:var(--ink,#111114);color:#fff;border-radius:999px;
+  padding:5px 16px 6px;font-family:'Baloo Bhaijaan 2','Almarai',sans-serif;font-size:15px;letter-spacing:.08em;margin-bottom:14px}
+#mt .mtcard{background:var(--card,#fff);border:3px solid var(--ink,#111114);border-radius:var(--r-xl,26px);
+  box-shadow:var(--sh,6px 6px 0 #111114);padding:22px 18px 20px}
+#mt .mticon{width:74px;height:74px;border-radius:50%;background:#FFD84D;border:3px solid var(--ink,#111114);
+  display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;margin:0 auto 14px;
+  box-shadow:3px 3px 0 var(--ink,#111114)}
+#mt .mttitle{font-family:'Baloo Bhaijaan 2','Almarai',sans-serif;font-weight:800;font-size:26px;line-height:1.3;margin:0 0 10px}
+#mt .mtmsg{font-size:15.5px;line-height:1.85;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#mt .mtnote{font-size:13.5px;color:var(--muted,#5B5E64);margin:0;border-top:2px dashed #E2CBAE;padding-top:12px}
+#mt .mtbot{margin-top:12px;font-size:12px;color:var(--muted,#5B5E64)}
+@media(min-width:520px){#mt .mttitle{font-size:30px}}
+</style>
 </head>
 <body>
+<div id="mt" hidden dir="rtl">
+  <div class="mtwrap">
+    <span class="mtlogo">AHST</span>
+    <div class="mtcard">
+      <div class="mticon" aria-hidden="true">&#128736;&#65039;</div>
+      <h1 class="mttitle">الموقع تحت الصيانة</h1>
+      <p class="mtmsg" id="mtMsg"></p>
+      <p class="mtnote">الموقع هيرجع تاني في أقرب وقت. شكرًا لصبركم.</p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var PUB='sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
+  var URL='https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/maintenance_state';
+  var HDR={apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'application/json'};
+  var DEF='بنعمل صيانة سريعة في الموقع، والدروس والامتحانات زي ما هي.';
+  function el(){ return document.getElementById('mt'); }
+  function show(st){
+    var m=document.getElementById('mtMsg'), e=el();
+    if(!e) return;
+    var t=((st&&st.message)||'').trim();
+    m.textContent=t||DEF;
+    e.hidden=false;
+    document.documentElement.classList.add('mt-on');
+    try{ document.documentElement.scrollTop=0; }catch(x){}
+  }
+  function hide(){
+    var e=el();
+    if(e) e.hidden=true;
+    document.documentElement.classList.remove('mt-on');
+  }
+  function check(){
+    fetch(URL,{method:'POST',headers:HDR,body:'{}',cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        try{ sessionStorage.setItem('ahst_mt', JSON.stringify(j||{})); }catch(x){}
+        if(j&&j.on){ show(j); } else { hide(); }
+      })['catch'](function(){});
+  }
+  var last=null;
+  try{ last=JSON.parse(sessionStorage.getItem('ahst_mt')||'null'); }catch(x){}
+  if(last&&last.on) show(last);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',check); else check();
+  setInterval(function(){ if(document.documentElement.classList.contains('mt-on')) check(); },20000);
+})();
+</script>
 <div id="gate">
   <div class="gcard">
     <span class="gtag">للدفعة بس</span>
