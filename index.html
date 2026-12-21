@@ -525,15 +525,18 @@ body.nocd .hero{padding-top:96px}
 html.mt-on body>*:not(#mt){display:none !important}
 #mt .mtbg{position:fixed;inset:0;pointer-events:none;
   background-image:radial-gradient(#111114 1.1px,transparent 1.1px);background-size:20px 20px;opacity:.08}
-#mt .tape{position:relative;z-index:2;flex:0 0 auto;height:30px;background:#B7F5A8;
-  border-top:3px solid #111114;border-bottom:3px solid #111114;
-  background-image:repeating-linear-gradient(115deg,#111114 0 13px,#B7F5A8 13px 32px);
-  animation:mtslide 1.5s linear infinite}
-#mt .tape.b{border-top:0;border-bottom:3px solid #111114;
-  background-image:repeating-linear-gradient(115deg,#B7F5A8 0 13px,#111114 13px 32px);
-  animation-direction:reverse}
-@keyframes mtslide{from{background-position:0 0}to{background-position:120px 0}}
-@media (prefers-reduced-motion:reduce){#mt .tape{animation:none}}
+#mt .tape{position:relative;z-index:2;flex:0 0 auto;height:30px;overflow:hidden;background:#B7F5A8;
+  border-top:3px solid #111114;border-bottom:3px solid #111114}
+#mt .tape.b{border-top:0}
+#mt .tape .run{position:absolute;left:0;top:0;display:block;
+  width:200vw;height:100%;
+  will-change:transform;
+  background-image:repeating-linear-gradient(115deg,#111114 0 13.26px,#B7F5A8 13.26px 32.627px);
+  animation:tapeX 1.8s linear infinite}
+#mt .tape.b .run{animation-direction:reverse;
+  background-image:repeating-linear-gradient(115deg,#B7F5A8 0 13.26px,#111114 13.26px 32.627px)}
+@keyframes tapeX{from{transform:translate3d(0,0,0)}to{transform:translate3d(-144px,0,0)}}
+@media (prefers-reduced-motion:reduce){#mt .tape .run{animation:none}}
 #mt .mtorb{position:fixed;left:-100px;bottom:-130px;width:230px;height:230px;border-radius:50%;
   background:#B7F5A8;border:3px solid #111114;z-index:0}
 #mt .mtring{position:fixed;left:-70px;top:-90px;width:250px;height:250px;border-radius:50%;
@@ -567,14 +570,14 @@ html.mt-on body>*:not(#mt){display:none !important}
   <div class="mtorb two" aria-hidden="true"></div>
   <div class="mtring" aria-hidden="true"></div>
   <div class="mtorb" aria-hidden="true"></div>
-  <div class="tape" aria-hidden="true"></div>
+  <div class="tape" aria-hidden="true"><div class="run"></div></div>
   <div class="mtbody">
     <img class="mtlogo" src="logo.png" alt="AHST" width="64" height="64" decoding="async">
     <h1 class="mttitle"><span>الموقع</span><span class="hl">تحت الصيانة</span></h1>
     <p class="mtmsg" id="mtMsg"></p>
     <p class="mtnote">الموقع هيرجع تاني في أقرب وقت. شكرًا لصبركم.</p>
   </div>
-  <div class="tape b" aria-hidden="true"></div>
+  <div class="tape b" aria-hidden="true"><div class="run"></div></div>
 </div>
 <script>
 (function(){
