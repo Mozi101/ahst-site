@@ -532,7 +532,6 @@ function postHTML(p,opts){
   opts=opts||{};
   const pend=p.status==='pending';
   const tags=[];
-  if(p.pinned) tags.push('<span class="tg warn">مثبّت</span>');
   if(p.comments_closed) tags.push('<span class="tg calm">التعليقات مقفولة</span>');
   if(pend) tags.push('<span class="tg warn">قيد المراجعة</span>');
   const rep=(!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button" aria-label="بلّغ">'+IC.flag+'</button>':'';
