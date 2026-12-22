@@ -1146,6 +1146,18 @@ function paintFeed(){
 async function loadFeedQ(show){
   const box=$('flist');
   if(show&&box) box.innerHTML='<div class="empty">بنجيب المنشورات…</div>';
+  if(FST==='reports'){
+    const r=await rpc('admin_feed_reports',{p_token:T});
+    if(auth(r)) return;
+    if(!r||!r.ok){ if(box) box.innerHTML='<div class="empty">'+esc(why(r))+'</div>'; return; }
+    FCOUNTS=Object.assign({},FCOUNTS,{reports:(r.counts&&((r.counts.post_reports||0)+(r.counts.comment_reports||0)))||0});
+    paintFeedCounts();
+    if(!box) return;
+    box.innerHTML=paintReports(r);
+    box.querySelectorAll('[data-fact]').forEach(b=>b.addEventListener('click',()=>feedAct(b.dataset.fact,+b.dataset.fid)));
+    box.querySelectorAll('[data-fcmt]').forEach(b=>b.addEventListener('click',()=>feedAct(b.dataset.fcmt,+b.dataset.fid)));
+    return;
+  }
   const j=await rpc('admin_feed_list',{p_token:T,p_status:FST,p_limit:50});
   if(auth(j)) return;
   if(!j||!j.ok){ if(box) box.innerHTML='<div class="empty">'+esc(why(j))+'</div>'; return; }
@@ -1171,7 +1183,7 @@ function paintFeedCounts(){
     (c.reports?('<span class="chip on">بلاغات '+ar(c.reports)+'</span>'):'<span class="chip">بلاغات 0</span>');
   const ff=$('ffil');
   if(ff){
-    const opts=[['pending','قيد المراجعة'],['approved','المنشور'],['rejected','المرفوض']];
+    const opts=[['pending','قيد المراجعة'],['approved','المنشور'],['rejected','المرفوض'],['reports','البلاغات'+(c.reports?(' ('+ar(c.reports)+')'):'')]];
     ff.innerHTML=opts.map(o=>'<button class="chip'+(FST===o[0]?' on':'')+'" data-fst="'+o[0]+'">'+o[1]+'</button>').join('');
     ff.querySelectorAll('[data-fst]').forEach(b=>b.addEventListener('click',()=>{ FST=b.dataset.fst; paintFeed(); }));
   }
@@ -1269,6 +1281,47 @@ async function loadFeedProfile(code){
       '<div class="tiny">رد على: '+esc(x.post_excerpt||'')+'</div>'+
     '</div></div>').join('') : '<div class="tiny">مفيش ردود.</div>';
   box.innerHTML=h;
+}
+
+function paintReports(r){
+  const posts=r.posts||[], cmts=r.comments||[];
+  let h='';
+  h+='<div class="sect"><div class="sh" style="display:block">بلاغات على منشورات'+
+      '<div class="tiny" style="margin-top:2px">'+ar((r.counts||{}).post_reports||0)+' بلاغ</div></div>';
+  h+= posts.length ? posts.map(p=>{
+      const au=p.author||{};
+      return '<div class="logrow" style="align-items:flex-start;gap:8px;margin-top:10px"><div style="flex:1;min-width:0">'+
+        '<div class="tiny"><b>'+esc(au.name||'—')+'</b>'+(p.anon?' <span class="badge">مجهول</span>':'')+
+          ' · '+esc(au.code||'')+' · '+esc(FWHEN(p.created_at))+
+          ' · <span style="color:#C92A2A">'+ar(p.reports)+' بلاغ</span>'+(p.deleted?' · محذوف':'')+'</div>'+
+        '<div style="font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(p.body)+'</div>'+
+        (p.image?'<div class="tiny">فيه صورة</div>':'')+
+        '<div class="chips" style="margin-top:6px">'+
+          (p.deleted?'<button class="btn sm" data-fact="undel_post" data-fid="'+p.id+'">استرجاع</button>'
+                    :'<button class="btn sm danger" data-fact="del_post" data-fid="'+p.id+'">حذف المنشور</button>')+
+          '<button class="btn sm ghost" data-fact="clear_reports" data-fid="'+p.id+'">شيل البلاغات</button>'+
+        '</div></div></div>';
+    }).join('') : '<div class="tiny" style="margin-top:8px">مفيش بلاغات على منشورات.</div>';
+  h+='</div>';
+  h+='<div class="sect" style="margin-top:12px"><div class="sh" style="display:block">بلاغات على ردود'+
+      '<div class="tiny" style="margin-top:2px">'+ar((r.counts||{}).comment_reports||0)+' بلاغ</div></div>';
+  h+= cmts.length ? cmts.map(c=>{
+      const au=c.author||{};
+      return '<div class="logrow" style="align-items:flex-start;gap:8px;margin-top:10px"><div style="flex:1;min-width:0">'+
+        '<div class="tiny"><b>'+esc(au.name||'—')+'</b>'+(c.anon?' <span class="badge">مجهول</span>':'')+
+          ' · '+esc(au.code||'')+' · '+esc(FWHEN(c.created_at))+
+          ' · <span style="color:#C92A2A">'+ar(c.reports)+' بلاغ</span>'+(c.deleted?' · محذوف':'')+'</div>'+
+        '<div style="font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.body)+'</div>'+
+        (c.image?'<div class="tiny">فيه صورة</div>':'')+
+        '<div class="tiny">على منشور: '+esc(c.post_excerpt||'')+'</div>'+
+        '<div class="chips" style="margin-top:6px">'+
+          (c.deleted?'<button class="btn sm" data-fcmt="undel_comment" data-fid="'+c.id+'">استرجاع</button>'
+                    :'<button class="btn sm danger" data-fcmt="del_comment" data-fid="'+c.id+'">حذف الرد</button>')+
+          '<button class="btn sm ghost" data-fcmt="clear_comment_reports" data-fid="'+c.id+'">شيل البلاغ</button>'+
+        '</div></div></div>';
+    }).join('') : '<div class="tiny" style="margin-top:8px">مفيش بلاغات على ردود.</div>';
+  h+='</div>';
+  return h;
 }
 
 </script>

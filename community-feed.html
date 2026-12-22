@@ -460,6 +460,7 @@ const IC={
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7 7 0 0 1-7 7H8l-4 3v-6a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7z"/></svg>',
   mask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c0-1.7 1.3-3 3-3h12c1.7 0 3 1.3 3 3v3.5c0 3.6-2.9 6.5-6.5 6.5h-5C5.9 18 3 15.1 3 11.5z"/><path d="M7.5 10.5h1.2M15.3 10.5h1.2M9 14.2c.9.6 2.1.9 3 .9s2.1-.3 3-.9"/></svg>',
   flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h10l-1.4 3.5L15 12H5"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.8 12a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-12M10 11v6M14 11v6"/></svg>',
   pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z"/></svg>',
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
   empty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8 8 0 0 1-8 8H8l-5 3v-7.5a8 8 0 0 1 8-8h2a8 8 0 0 1 8 4.5z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>'
@@ -483,6 +484,7 @@ const RM={
   gone:'المنشور ده مش موجود خلاص.',
   auth:'الجلسة خلصت.',
   bad_image:'الصورة مش مقبولة، جرّب صورة تانية.',
+  not_yours:'مش مسموح تمسح البوست ده.',
   upload:'مش قادر أرفع الصورة دلوقتي، جرّب تاني.',
   net:'النت قطع، جرّب تاني.'
 };
@@ -614,7 +616,9 @@ function postHTML(p,opts){
   const tags=[];
   if(p.comments_closed) tags.push('<span class="tg calm">'+IC.lock+'التعليقات مقفولة</span>');
   if(pend) tags.push('<span class="tg warn">قيد المراجعة</span>');
-  const rep=(!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button" aria-label="بلّغ">'+IC.flag+'</button>':'';
+  const rep = p.mine
+    ? '<button class="act ghost" data-del="'+p.id+'" type="button" aria-label="امسح البوست">'+IC.trash+'</button>'
+    : (pend?'':'<button class="act ghost" data-rep="'+p.id+'" type="button" aria-label="بلّغ">'+IC.flag+'</button>');
   return '<article class="pcard'+(p.pinned?' pinned':'')+(pend?' pend':'')+'" data-pid="'+p.id+'">'+
     (p.pinned?'<div class="sticker">مثبّت</div>':'')+
     '<div class="phead">'+avatarHTML(p)+whoHTML(p)+'</div>'+
@@ -664,12 +668,13 @@ function paintMe(){
 
 /* ---------- interactions on the list ---------- */
 document.addEventListener('click',async ev=>{
-  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep],[data-reply]'):null;
+  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep],[data-reply],[data-del]'):null;
   if(!t) return;
   if(t.dataset.like){ await toggleLike(+t.dataset.like,t); return; }
   if(t.dataset.clike){ await toggleCLike(+t.dataset.clike,t); return; }
   if(t.dataset.open){ openPost(+t.dataset.open); return; }
   if(t.dataset.rep){ askReport('post',+t.dataset.rep); return; }
+  if(t.dataset.del){ askDelete(+t.dataset.del); return; }
   if(t.dataset.crep){ askReport('comment',+t.dataset.crep); return; }
   if(t.dataset.reply){
     if(!CUR) return;
@@ -710,6 +715,21 @@ async function toggleCLike(id,btn){
     btn.classList.toggle('on',c.liked); btn.innerHTML=(c.liked?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span>';
     toast(why(j));
   }
+}
+function askDelete(id){
+  sheet('تمسح البوست؟','البوست هيتشال من المجتمع خلاص، وكل الردود اللي عليه. مش هتقدر ترجّعه.',
+    [{label:'امسح البوست',go:()=>doDelete(id)}]);
+}
+async function doDelete(id){
+  const j=await rpc('feed_delete',{p_code:CODE,p_device:DEV,p_id:id});
+  if(j&&j.ok){
+    POSTS=POSTS.filter(p=>p.id!==id);
+    toast('البوست اتشال.');
+    if(VIEW==='post'&&CUR&&CUR.post&&CUR.post.id===id){ setView('feed'); loadFeed(false); }
+    else if(VIEW==='feed'){ paintList(); }
+    return;
+  }
+  toast(why(j));
 }
 function askReport(kind,id){
   sheet('تبلّغ عن '+ (kind==='post'?'المنشور':'التعليق'),'اختار السبب، وأحمد هيشوف البلاغ.',
@@ -848,7 +868,9 @@ function paintPost(){
         (pend?'':'<button class="act'+(p.liked?' on':'')+'" data-like="'+p.id+'" type="button">'+(p.liked?IC.heartOn:IC.heart)+'<span class="n">'+p.likes+'</span></button>')+
         (p.comments_closed?'<span class="tg calm">'+IC.lock+' التعليقات مقفولة</span>':'')+
         '<span class="spacer"></span>'+
-        ((!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button">'+IC.flag+'</button>':'')+
+        (p.mine
+          ? '<button class="act ghost" data-del="'+p.id+'" type="button" aria-label="امسح البوست">'+IC.trash+'</button>'
+          : (pend?'':'<button class="act ghost" data-rep="'+p.id+'" type="button">'+IC.flag+'</button>'))+
       '</div>'+
     '</div>';
   const tops=cs.filter(c=>!c.parent_id);
