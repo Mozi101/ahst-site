@@ -651,13 +651,36 @@ function paintSheet(){
       const blocked=!!st.blocked, left=Math.max(0,(st.limit||3)-(st.warns||0));
       $('blkState').textContent=blocked?'موقوف':'شغال';
       $('blkHint').textContent=(st.warns||0)?('عليه '+st.warns+' تحذير · فاضل '+left):'مفيش تحذيرات';
-      const b=$('blkGo'); b.textContent=blocked?'فك البلوك':'اعمل بلوك'; b.className='btn sm '+(blocked?'':'danger');
+      const b=$('blkGo');
+      b.textContent=blocked?'فك البلوك':'اعمل بلوك';
+      b.className='btn sm '+(blocked?'':'danger');
       b.addEventListener('click',async()=>{
-        const m=$('blkMsg'); m.className='msg'; m.textContent='…';
-        const r=await rpc('admin_block',{p_token:T,p_code:CUR.code,p_on:!blocked});
-        if(auth(r)) return;
-        if(r&&r.ok){ toast(blocked?'اتفك البلوك.':'اتعمل بلوك.'); paintSheet(); }
-        else { m.className='msg err'; m.textContent=why(r); }
+        const m=$('blkMsg');
+        if(blocked){
+          m.className='msg'; m.textContent='…';
+          const r=await rpc('admin_block',{p_token:T,p_code:CUR.code,p_on:false});
+          if(auth(r)) return;
+          if(r&&r.ok){ toast('اتفك البلوك.'); paintSheet(); } else { m.className='msg err'; m.textContent=why(r); }
+          return;
+        }
+        if(document.getElementById('blkConfirm')) return;
+        const box=document.createElement('div');
+        box.id='blkConfirm';
+        box.innerHTML='<div class="line" style="margin-top:10px">'+
+          '<input class="inp" id="blkCode" inputmode="numeric" maxlength="8" placeholder="'+esc(CUR.code)+'">'+
+          '<button class="btn sm danger" id="blkGo2">تأكيد البلوك</button></div>'+
+          '<div class="tiny" style="margin-top:6px">هيتعمل بلوك لـ '+esc(CUR.name||'')+' — اكتب الكود '+esc(CUR.code)+' للتأكيد.</div>';
+        b.parentNode.parentNode.appendChild(box);
+        $('blkCode').focus();
+        $('blkGo2').addEventListener('click',async()=>{
+          const v=($('blkCode').value||'').trim();
+          if(v!==String(CUR.code)){ m.className='msg err'; m.textContent='الكود مش مطابق، مفيش بلوك.'; return; }
+          m.className='msg'; m.textContent='…';
+          const r=await rpc('admin_block',{p_token:T,p_code:CUR.code,p_on:true});
+          if(auth(r)) return;
+          if(r&&r.ok){ toast('اتعمل بلوك لـ '+(CUR.name||CUR.code)); paintSheet(); }
+          else { m.className='msg err'; m.textContent=why(r); }
+        });
       });
     }
   })();
