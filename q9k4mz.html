@@ -1176,7 +1176,7 @@ function paintFeedCounts(){
 function feedCard(p){
   const au=p.author||{};
   const who=p.anon
-    ? '<b>'+esc(au.name||'—')+'</b> <span class="badge warn">مجهول للطلبة</span>'
+    ? '<b>'+esc(au.name||'—')+'</b> <span class="badge">مجهول للطلبة</span>'
     : '<b>'+esc(au.name||'—')+'</b>';
   const badges=[];
   if(p.pinned) badges.push('<span class="badge">مثبّت</span>');
@@ -1218,7 +1218,8 @@ function feedCard(p){
       '</div></div>';
   }).join('') : '<div class="tiny">مفيش ردود.</div>';
   return '<div class="sect">'+
-    '<div class="sh">'+who+'<div class="tiny">'+esc(au.code||'')+' · '+esc(au.dept_ar||'')+' · '+esc(FWHEN(p.created_at))+
+    '<div class="sh" style="display:block">'+who+
+      '<div class="tiny" style="margin-top:2px">'+esc(au.code||'')+' · '+esc(au.dept_ar||'')+' · '+esc(FWHEN(p.created_at))+
       ' · '+ar(p.likes)+' إعجاب · '+ar(p.comments)+' رد</div></div>'+
     (badges.length?'<div class="chips" style="margin:6px 0 4px">'+badges.join('')+'</div>':'')+
     '<div style="font-size:15px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px">'+esc(p.body)+'</div>'+
