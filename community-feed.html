@@ -31,9 +31,10 @@
 <style>
 :root{
   --ink:#111114; --paper:#F8E9D2; --paper2:#F0DAC0; --card:#FFFFFF;
-  --muted:#5B5E64; --green:#B7F5A8; --yellow:#FFD84D; --red:#FF8A7A;
-  --r-xl:26px; --r-lg:20px; --r-md:14px;
-  --sh:6px 6px 0 var(--ink); --sh-sm:4px 4px 0 var(--ink); --sh-xs:3px 3px 0 var(--ink);
+  --muted:#6A6459; --green:#B7F5A8; --yellow:#FFD84D; --red:#FF8A7A;
+  --peach:#FFC7A8; --sky:#B9DDFF; --lilac:#E3CBFF;
+  --r-xl:28px; --r-lg:22px; --r-md:16px;
+  --sh:7px 7px 0 var(--ink); --sh-sm:5px 5px 0 var(--ink); --sh-xs:3px 3px 0 var(--ink);
   --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.2,.7,.3,1);
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -42,171 +43,201 @@ body{margin:0;background:var(--paper);color:var(--ink);
   font-family:'Almarai',system-ui,sans-serif;font-size:16px;line-height:1.75;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom)}
 a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-h1,h2,h3{margin:0;font-family:'Baloo Bhaijaan 2','Almarai',sans-serif;font-weight:800;line-height:1.18}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;font-family:'Baloo Bhaijaan 2','Almarai',sans-serif;font-weight:800;line-height:1.15;letter-spacing:-.2px}
 input,textarea{font:inherit;color:inherit}
 
 /* ---------- header ---------- */
-.top{position:fixed;inset-inline:0;top:0;z-index:60;height:64px;display:flex;align-items:center;
-  background:rgba(248,233,210,.96);border-bottom:3px solid var(--ink);
+.top{position:fixed;inset-inline:0;top:0;z-index:60;height:66px;display:flex;align-items:center;
+  background:rgba(248,233,210,.97);border-bottom:3px solid var(--ink);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .top .in{width:100%;max-width:620px;margin:0 auto;padding:0 14px;display:flex;align-items:center;gap:10px}
 .brand{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
-.brand .mark{width:36px;height:36px;display:block;border-radius:50%}
-.brand .wm{font-family:'Baloo Bhaijaan 2';font-size:16px;letter-spacing:.06em;line-height:1}
-.ttl{flex:1;min-width:0;font-family:'Baloo Bhaijaan 2';font-size:20px;line-height:1.1;
+.brand .mark{width:34px;height:34px;display:block;border-radius:50%;border:2.5px solid var(--ink)}
+.brand .wm{font-family:'Baloo Bhaijaan 2';font-size:15px;letter-spacing:.08em;line-height:1}
+.ttl{flex:1;min-width:0;font-family:'Baloo Bhaijaan 2';font-size:21px;line-height:1.1;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.me{width:40px;height:40px;flex:0 0 auto;border-radius:999px;border:2.5px solid var(--ink);
-  background:var(--green);box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;
-  font-family:'Baloo Bhaijaan 2';font-size:16px;line-height:1;overflow:hidden}
+.me{width:42px;height:42px;flex:0 0 auto;border-radius:999px;border:3px solid var(--ink);
+  background:var(--av,var(--green));box-shadow:2.5px 2.5px 0 var(--ink);display:grid;place-items:center;
+  font-family:'Baloo Bhaijaan 2';font-size:17px;line-height:1;overflow:hidden;transition:transform .14s var(--spring)}
 .me:active{transform:translate(2px,2px);box-shadow:none}
-.me.anon{background:var(--paper2)}
-.back{width:40px;height:40px;flex:0 0 auto;border-radius:999px;border:2.5px solid var(--ink);
-  background:#fff;box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center}
+.back{width:42px;height:42px;flex:0 0 auto;border-radius:999px;border:3px solid var(--ink);
+  background:#fff;box-shadow:2.5px 2.5px 0 var(--ink);display:grid;place-items:center;transition:transform .14s var(--spring)}
 .back:active{transform:translate(2px,2px);box-shadow:none}
-.back svg{width:20px;height:20px}
+.back svg{width:21px;height:21px}
 
 main{display:block}
-.wrap{max-width:620px;margin:0 auto;padding:76px 14px 40px}
+.wrap{max-width:620px;margin:0 auto;padding:80px 14px 44px}
 .hide{display:none!important}
 
-/* ---------- compose ---------- */
-.compose{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);
-  box-shadow:var(--sh-sm);padding:14px;margin-bottom:18px}
-.compose h2{font-size:17px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
-.compose h2 .dot{width:12px;height:12px;border-radius:999px;background:var(--yellow);
-  border:2px solid var(--ink);display:inline-block}
-.compose textarea{width:100%;border:2.5px solid var(--ink);border-radius:var(--r-md);
-  background:var(--paper);padding:12px 13px;min-height:96px;resize:none;line-height:1.8;outline:none;
-  font-size:16px}
-.compose textarea:focus{background:#fff;box-shadow:2px 2px 0 var(--ink)}
-.compose textarea::placeholder{color:#8A8378}
-.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
-.cnt{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* ---------- composer: the first thing you want to touch ---------- */
+.compose{position:relative;background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);
+  box-shadow:var(--sh);margin:4px 0 24px;overflow:hidden;transform:rotate(-.6deg)}
+.chead{display:flex;align-items:center;gap:10px;padding:11px 14px 10px;background:var(--yellow);
+  border-bottom:3px solid var(--ink)}
+.chead .dot{width:13px;height:13px;border-radius:999px;background:#fff;border:2.5px solid var(--ink);flex:0 0 auto}
+.chead .t{font-family:'Baloo Bhaijaan 2';font-size:17px;line-height:1.2}
+.chead .s{font-size:11.5px;color:#4A443A;line-height:1.3;margin-top:1px}
+.compose textarea{display:block;width:100%;border:0;border-radius:0;background:#fff;padding:14px 15px 6px;
+  min-height:108px;resize:none;outline:none;font-size:17px;line-height:1.85;color:var(--ink)}
+.compose textarea:focus{background:#FFFDF6}
+.compose textarea::placeholder{color:#9A9284}
+.crow{display:flex;align-items:center;gap:9px;padding:0 13px 13px;flex-wrap:wrap}
+.cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cnt.over{color:#C92A2A;font-weight:700}
-.anonT{display:flex;align-items:center;gap:9px;flex:1;min-width:0;background:var(--paper);
-  border:2.5px solid var(--ink);border-radius:999px;padding:6px 12px 6px 8px;transition:background .18s}
-.anonT .sw{width:38px;height:22px;flex:0 0 auto;border-radius:999px;background:#fff;
+.anonT{display:flex;align-items:center;gap:8px;background:var(--paper);border:2.5px solid var(--ink);
+  border-radius:999px;padding:5px 11px 5px 7px;transition:background .18s,transform .14s var(--spring);box-shadow:2px 2px 0 var(--ink)}
+.anonT:active{transform:translate(2px,2px);box-shadow:none}
+.anonT .sw{width:34px;height:20px;flex:0 0 auto;border-radius:999px;background:#fff;
   border:2.5px solid var(--ink);position:relative;transition:background .18s}
-.anonT .sw::after{content:'';position:absolute;top:1px;inset-inline-start:1px;width:14px;height:14px;
-  border-radius:999px;background:var(--ink);transition:transform .18s var(--spring)}
-.anonT[aria-pressed="true"]{background:var(--green)}
-.anonT[aria-pressed="true"] .sw::after{transform:translateX(-16px)}
-.anonT .tx{font-size:13px;line-height:1.35;font-weight:700;white-space:nowrap}
-.send{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;
-  border:3px solid var(--ink);border-radius:999px;padding:9px 20px 10px;
-  font-family:'Baloo Bhaijaan 2';font-size:17px;box-shadow:var(--sh-xs);transition:transform .16s var(--spring)}
-.send:active{transform:translate(2px,2px);box-shadow:none}
-.send[disabled]{opacity:.5}
-.note{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.6}
+.anonT .sw::after{content:'';position:absolute;top:1px;inset-inline-start:1px;width:13px;height:13px;
+  border-radius:999px;background:var(--ink);transition:transform .2s var(--spring)}
+.anonT[aria-pressed="true"]{background:var(--ink)}
+.anonT[aria-pressed="true"] .tx{color:var(--paper)}
+.anonT[aria-pressed="true"] .sw{background:var(--ink)}
+.anonT[aria-pressed="true"] .sw::after{background:var(--paper);transform:translateX(-14px)}
+.anonT .tx{font-size:13px;line-height:1.2;font-weight:700;white-space:nowrap}
+.send{flex:0 0 auto;margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;
+  border:3px solid var(--ink);border-radius:999px;padding:9px 22px 10px;font-family:'Baloo Bhaijaan 2';font-size:17px;
+  box-shadow:var(--sh-xs);transition:transform .16s var(--spring),box-shadow .16s}
+.send:active{transform:translate(3px,3px);box-shadow:none}
+.send[disabled]{opacity:.45}
+.send svg{width:17px;height:17px}
+.note{margin:11px 14px 13px;font-size:12.5px;color:var(--muted);line-height:1.65;
+  border-inline-start:3px solid var(--yellow);padding-inline-start:9px}
 
-/* ---------- post card ---------- */
-.pcard{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);
-  box-shadow:var(--sh-sm);padding:14px;margin-bottom:14px;position:relative}
-.pcard.pinned{border-color:var(--ink);box-shadow:var(--sh-sm);background:#FFFDF6}
-.pcard.pend{border-style:dashed;background:#FFFBF2}
-.pcard.dead{opacity:.65}
-.phead{display:flex;align-items:center;gap:10px;margin-bottom:9px}
-.av{width:38px;height:38px;flex:0 0 auto;border-radius:999px;border:2.5px solid var(--ink);
-  background:var(--green);display:grid;place-items:center;font-family:'Baloo Bhaijaan 2';
-  font-size:15px;line-height:1;overflow:hidden}
-.av.anon{background:var(--paper2)}
-.av svg{width:19px;height:19px}
+/* ---------- post: an object with weight ---------- */
+.pcard{position:relative;background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);
+  box-shadow:var(--sh-sm);padding:15px 15px 12px;margin-bottom:18px;
+  animation:rise .46s var(--ease) both}
+.pcard:nth-child(2){animation-delay:.05s}
+.pcard:nth-child(3){animation-delay:.1s}
+.pcard:nth-child(4){animation-delay:.15s}
+.pcard:nth-child(5){animation-delay:.2s}
+.pcard:nth-child(n+6){animation-delay:.24s}
+.pcard.pend{border-style:dashed;background:#FFFCF3}
+.sticker{position:absolute;top:-13px;inset-inline-start:16px;background:var(--yellow);border:2.5px solid var(--ink);
+  border-radius:999px;padding:1px 11px 2px;font-family:'Baloo Bhaijaan 2';font-size:12px;line-height:1.5;
+  box-shadow:2px 2px 0 var(--ink);transform:rotate(-2.5deg)}
+.phead{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.av{width:44px;height:44px;flex:0 0 auto;border-radius:999px;border:3px solid var(--ink);
+  background:var(--av,var(--green));box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;
+  font-family:'Baloo Bhaijaan 2';font-size:18px;line-height:1;overflow:hidden;color:var(--ink)}
+.av.anon{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.av svg{width:21px;height:21px}
 .who{flex:1;min-width:0;text-align:start}
-button.who{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
-.who .nm{font-weight:700;font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who .nm.anon{color:var(--muted);font-weight:400}
-.who .sub{font-size:12.5px;color:var(--muted);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pin{flex:0 0 auto;font-family:'Baloo Bhaijaan 2';font-size:12px;background:var(--yellow);
-  border:2px solid var(--ink);border-radius:999px;padding:1px 9px 2px;box-shadow:1.5px 1.5px 0 var(--ink)}
-.body{font-size:16px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 4px}
-.body.clip{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
-.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-.tg{font-size:12px;border:2px solid var(--ink);border-radius:999px;padding:1px 9px 2px;background:var(--paper)}
+.who .nm{font-weight:700;font-size:15.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .nm.anon{color:var(--ink);font-weight:700}
+.who .sub{font-size:12px;color:var(--muted);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{font-size:18px;line-height:1.78;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-weight:400}
+.body.clip{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.tg{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;border:2px solid var(--ink);border-radius:999px;
+  padding:1px 9px 2px;background:var(--paper)}
+.tg svg{width:12px;height:12px}
 .tg.warn{background:var(--yellow)}
 .tg.calm{background:var(--paper2)}
-.pfoot{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:11px;
-  border-top:2px dashed #E0C9A8}
+.pfoot{display:flex;align-items:center;gap:8px;margin-top:13px;padding-top:12px;border-top:2px dashed #E4CDAC}
 .act{display:inline-flex;align-items:center;gap:6px;border:2.5px solid var(--ink);border-radius:999px;
-  background:#fff;padding:5px 12px 6px;font-size:13.5px;font-family:'Baloo Bhaijaan 2';
-  box-shadow:2px 2px 0 var(--ink);transition:transform .14s var(--spring),background .14s}
+  background:#fff;padding:6px 13px 7px;font-size:14px;font-family:'Baloo Bhaijaan 2';line-height:1;
+  box-shadow:2.5px 2.5px 0 var(--ink);transition:transform .14s var(--spring),background .16s,box-shadow .14s}
 .act:active{transform:translate(2px,2px);box-shadow:none}
-.act svg{width:16px;height:16px}
+.act svg{width:17px;height:17px}
 .act.on{background:var(--green)}
-.act.ghost{box-shadow:none;border-color:transparent;background:none;color:var(--muted);padding:5px 8px}
-.act.ghost:active{transform:none}
-.act .n{font-variant-numeric:tabular-nums;min-width:8px;text-align:center}
+.act.pop{animation:pop .34s var(--spring)}
+.act.ghost{box-shadow:none;border-color:transparent;background:none;color:#8A8478;padding:6px 9px}
+.act.ghost:active{transform:scale(.92)}
+.act .n{font-variant-numeric:tabular-nums;min-width:9px;text-align:center}
+.act .n.bump{animation:bump .3s var(--spring)}
 .spacer{flex:1}
+@keyframes pop{0%{transform:scale(1)}38%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes bump{0%{transform:translateY(0)}45%{transform:translateY(-7px)}100%{transform:translateY(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 
 /* ---------- skeletons ---------- */
-.sk{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);padding:14px;
-  margin-bottom:14px;box-shadow:var(--sh-sm);overflow:hidden}
+.sk{background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);padding:15px;
+  margin-bottom:18px;box-shadow:var(--sh-sm);overflow:hidden}
 .sk .l{height:13px;border-radius:999px;background:linear-gradient(90deg,#EFE0C9 0%,#F8EEDD 50%,#EFE0C9 100%);
-  background-size:220% 100%;animation:sh 1.15s linear infinite;margin-bottom:9px}
+  background-size:220% 100%;animation:sh 1.15s linear infinite;margin-bottom:10px}
 .sk .l.a{width:38%;height:16px}
-.sk .l.b{width:100%}
+.sk .l.b{width:100%;height:15px}
 .sk .l.c{width:86%}
 .sk .l.d{width:52%}
-.sk .av{animation:sh 1.15s linear infinite;background:#EFE0C9}
+.sk .av{animation:sh 1.15s linear infinite;background:#EFE0C9;box-shadow:none}
 @keyframes sh{from{background-position:120% 0}to{background-position:-120% 0}}
 
 /* ---------- empty / error ---------- */
-.empty{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
-  padding:26px 18px;text-align:center}
-.empty .ic{width:64px;height:64px;margin:0 auto 12px;border-radius:999px;background:var(--yellow);
-  border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center}
-.empty .ic svg{width:30px;height:30px}
-.empty h3{font-size:19px;margin-bottom:6px}
-.empty p{margin:0;font-size:14px;color:var(--muted);line-height:1.7}
-.empty .go{margin-top:14px}
+.empty{background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
+  padding:28px 20px;text-align:center;animation:rise .4s var(--ease) both}
+.empty .ic{width:70px;height:70px;margin:0 auto 14px;border-radius:999px;background:var(--yellow);
+  border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center;transform:rotate(-4deg)}
+.empty .ic svg{width:32px;height:32px}
+.empty h3{font-size:21px;margin-bottom:6px}
+.empty p{margin:0;font-size:14px;color:var(--muted);line-height:1.7;max-width:260px;margin-inline:auto}
+.empty .go{margin-top:16px}
 .msg{font-size:14px;line-height:1.7;border-radius:var(--r-md);padding:10px 13px;margin-top:10px}
 .msg.err{background:#FFEDEA;border:2px solid #C92A2A;color:#8A1C12}
 .msg.ok{background:#EAFBE4;border:2px solid #2F7A21;color:#245C19}
 .msg.calm{background:var(--paper);border:2px solid var(--ink)}
 
 /* ---------- post view ---------- */
-.pv{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
-  padding:15px;margin-bottom:16px}
-.pv .body{font-size:17px;-webkit-line-clamp:unset;display:block}
-.sechead{display:flex;align-items:center;gap:8px;margin:18px 0 10px}
-.sechead h2{font-size:17px}
-.sechead .line{flex:1;height:2px;background:#E0C9A8;border-radius:2px}
-.cmt{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-md);box-shadow:3px 3px 0 var(--ink);
-  padding:11px 12px;margin-bottom:11px}
-.cmt .phead{margin-bottom:6px}
-.cmt .av{width:30px;height:30px;font-size:13px}
-.cmt .body{font-size:15px;line-height:1.85}
-.cmt .pfoot{margin-top:8px;padding-top:8px}
-.cmt .act{padding:3px 10px 4px;font-size:12.5px}
+.pv{background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
+  padding:16px 15px 13px;margin-bottom:18px;position:relative}
+.pv .body{font-size:19px;-webkit-line-clamp:unset;display:block;line-height:1.75}
+.sechead{display:flex;align-items:center;gap:9px;margin:22px 2px 12px}
+.sechead .sq{width:11px;height:11px;background:var(--ink);border-radius:3px;flex:0 0 auto;transform:rotate(12deg)}
+.sechead h2{font-size:18px}
+.sechead .line{flex:1;height:3px;background:var(--ink);border-radius:3px;opacity:.18}
+.cmt{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-md);box-shadow:3.5px 3.5px 0 var(--ink);
+  padding:11px 12px 9px;margin-bottom:12px;animation:rise .42s var(--ease) both}
+.cmt:nth-child(2){animation-delay:.04s}
+.cmt:nth-child(3){animation-delay:.08s}
+.cmt:nth-child(4){animation-delay:.12s}
+.cmt:nth-child(n+5){animation-delay:.16s}
+.cmt .phead{margin-bottom:7px;gap:9px}
+.cmt .av{width:34px;height:34px;font-size:14px;border-width:2.5px;box-shadow:1.5px 1.5px 0 var(--ink)}
+.cmt .body{font-size:15.5px;line-height:1.8}
+.cmt .pfoot{margin-top:9px;padding-top:8px}
+.cmt .act{padding:4px 10px 5px;font-size:12.5px;box-shadow:2px 2px 0 var(--ink)}
 .cmt .act svg{width:14px;height:14px}
-.cbox{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
-  padding:12px;margin-top:6px}
-.cbox textarea{width:100%;border:2.5px solid var(--ink);border-radius:var(--r-md);background:var(--paper);
-  padding:11px 12px;min-height:70px;resize:none;outline:none;line-height:1.8;font-size:15.5px}
-.cbox textarea:focus{background:#fff;box-shadow:2px 2px 0 var(--ink)}
-.locked{background:var(--paper2);border:2.5px solid var(--ink);border-radius:var(--r-md);
-  padding:12px;font-size:14px;color:var(--muted);text-align:center}
+.cbox{background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
+  padding:12px;margin-top:8px}
+.cbox textarea{display:block;width:100%;border:0;border-radius:0;background:transparent;
+  padding:2px 2px 8px;min-height:66px;resize:none;outline:none;line-height:1.8;font-size:16px}
+.cbox .crow{padding:8px 0 0;border-top:2px dashed #E4CDAC}
+.locked{background:var(--paper2);border:2.5px dashed var(--ink);border-radius:var(--r-md);
+  padding:13px;font-size:13.5px;color:var(--muted);text-align:center;display:flex;align-items:center;
+  justify-content:center;gap:7px}
+.locked svg{width:16px;height:16px}
 
-/* ---------- profile ---------- */
-.prof{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
-  padding:18px 16px;margin-bottom:16px;text-align:center;position:relative;overflow:hidden}
-.prof .banner{position:absolute;inset-inline:0;top:0;height:56px;background:var(--yellow);
-  border-bottom:2.5px solid var(--ink)}
-.prof .av{width:74px;height:74px;font-size:28px;margin:14px auto 8px;position:relative;
-  border-width:3px;box-shadow:3px 3px 0 var(--ink)}
-.prof h2{font-size:21px;position:relative}
-.prof .dept{font-size:13.5px;color:var(--muted);margin-top:3px}
-.stats{display:flex;gap:8px;margin-top:14px}
-.stat{flex:1;background:var(--paper);border:2.5px solid var(--ink);border-radius:var(--r-md);padding:8px 4px}
-.stat b{display:block;font-family:'Baloo Bhaijaan 2';font-size:20px;line-height:1.1}
-.stat span{font-size:12px;color:var(--muted)}
-.mini{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-md);box-shadow:3px 3px 0 var(--ink);
-  padding:11px 12px;margin-bottom:10px}
-.mini .t{font-size:15px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
-.mini .m{display:flex;gap:10px;margin-top:7px;font-size:12.5px;color:var(--muted);align-items:center}
+/* ---------- profile: a page, not a list ---------- */
+.prof{background:#fff;border:3px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--sh-sm);
+  margin-bottom:20px;overflow:hidden;text-align:center;position:relative}
+.prof .banner{height:78px;background:var(--yellow);border-bottom:3px solid var(--ink);position:relative}
+.prof .banner::after{content:'';position:absolute;inset-inline:0;bottom:0;height:3px;background:var(--ink)}
+.prof .av{width:90px;height:90px;font-size:34px;margin:-50px auto 0;position:relative;border-width:3.5px;
+  box-shadow:4px 4px 0 var(--ink)}
+.prof h2{font-size:26px;margin-top:10px;letter-spacing:-.4px}
+.prof .dept{display:inline-block;font-size:12.5px;color:var(--ink);background:var(--paper);
+  border:2px solid var(--ink);border-radius:999px;padding:1px 11px 2px;margin-top:6px}
+.stats{display:flex;margin:16px 14px 0;border:3px solid var(--ink);border-radius:var(--r-md);
+  overflow:hidden;box-shadow:var(--sh-xs);background:var(--paper)}
+.stat{flex:1;padding:9px 4px 10px}
+.stat+.stat{border-inline-start:3px solid var(--ink)}
+.stat b{display:block;font-family:'Baloo Bhaijaan 2';font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.prof .foot{font-size:11.5px;color:var(--muted);padding:12px 16px 16px}
+.mini{background:#fff;border:2.5px solid var(--ink);border-radius:var(--r-md);box-shadow:3.5px 3.5px 0 var(--ink);
+  padding:12px 13px 10px;margin-bottom:12px;animation:rise .42s var(--ease) both}
+.mini:nth-child(2){animation-delay:.05s}
+.mini:nth-child(3){animation-delay:.1s}
+.mini:nth-child(n+4){animation-delay:.14s}
+.mini .t{font-size:15.5px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.mini .m{display:flex;gap:12px;margin-top:9px;font-size:12px;color:var(--muted);align-items:center;
+  border-top:2px dashed #E4CDAC;padding-top:8px}
 .mini .m .lk{display:inline-flex;align-items:center;gap:4px}
 .mini .m svg{width:13px;height:13px}
-.mini .ex{font-size:12.5px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:2px dashed #E0C9A8;
+.mini .ex{font-size:12px;color:var(--muted);margin-top:7px;padding-top:7px;border-top:2px dashed #E4CDAC;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- gate ---------- */
@@ -280,15 +311,23 @@ button.who{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:
 
 <main id="v-feed" class="wrap">
   <section class="compose" id="compose">
-    <h2><span class="dot"></span>عندك سؤال للدفعة؟</h2>
-    <textarea id="pbody" maxlength="1200" placeholder="اكتب سؤالك هنا… أي حد من الدفعة يقدر يرد عليك."></textarea>
+    <div class="chead">
+      <span class="dot" aria-hidden="true"></span>
+      <div style="min-width:0">
+        <div class="t">عندك سؤال للدفعة؟</div>
+        <div class="s">اكتبه هنا، وأي حد من الدفعة يقدر يرد عليك.</div>
+      </div>
+    </div>
+    <textarea id="pbody" maxlength="1200" placeholder="اكتب سؤالك…"></textarea>
     <div class="crow">
       <button class="anonT" id="anonT" aria-pressed="false" type="button">
         <span class="sw" aria-hidden="true"></span>
         <span class="tx">بدون اسمي</span>
       </button>
       <span class="cnt" id="cnt">0 / 1200</span>
-      <button class="send" id="sendBtn" type="button">انشر</button>
+      <button class="send" id="sendBtn" type="button">انشر
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
     </div>
     <div class="note" id="anonNote" hidden>هينزل باسم مجهول. مفيش اسم ولا قسم هيظهر لحد، وأحمد بس اللي يعرف مين كتبه.</div>
     <div id="composeMsg"></div>
@@ -392,7 +431,14 @@ const IC={
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>',
   empty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8 8 0 0 1-8 8H8l-5 3v-7.5a8 8 0 0 1 8-8h2a8 8 0 0 1 8 4.5z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg>'
 };
+const ar=n=>String(n==null?'':n);
 const initial=n=>{ const t=String(n||'').trim(); return t?t[0]:'؟'; };
+const PAL=['#B7F5A8','#FFD84D','#FFC7A8','#B9DDFF','#E3CBFF'];
+function whoColour(seed){
+  const t=String(seed||''); let h=7;
+  for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%9973;
+  return PAL[h%PAL.length];
+}
 
 /* ---------- server reasons in our own voice ---------- */
 const RM={
@@ -519,24 +565,24 @@ function emptyState(){
 }
 function avatarHTML(o){
   if(o.anon) return '<div class="av anon" aria-hidden="true">'+IC.mask+'</div>';
-  return '<div class="av" aria-hidden="true">'+esc(initial(o.author&&o.author.name))+'</div>';
+  const nm=(o.author&&o.author.name)||'طالب';
+  return '<div class="av" style="--av:'+whoColour(nm)+'" aria-hidden="true">'+esc(initial(nm))+'</div>';
 }
-function whoHTML(o,tap){
+function whoHTML(o){
   if(o.anon) return '<div class="who"><div class="nm anon">عضو مجهول</div><div class="sub">'+esc(ago(o.created_at))+'</div></div>';
   const nm=(o.author&&o.author.name)||'طالب', dp=(o.author&&o.author.dept_ar)||'';
-  const inner='<div class="nm">'+esc(nm)+'</div><div class="sub">'+esc(dp?dp+' · ':'')+esc(ago(o.created_at))+'</div>';
-  if(tap) return '<button class="who" type="button" data-prof-'+tap.k+'="'+tap.id+'" aria-label="بروفايل '+esc(nm)+'">'+inner+'</button>';
-  return '<div class="who">'+inner+'</div>';
+  return '<div class="who"><div class="nm">'+esc(nm)+'</div><div class="sub">'+esc(dp?dp+' · ':'')+esc(ago(o.created_at))+'</div></div>';
 }
 function postHTML(p,opts){
   opts=opts||{};
   const pend=p.status==='pending';
   const tags=[];
-  if(p.comments_closed) tags.push('<span class="tg calm">التعليقات مقفولة</span>');
+  if(p.comments_closed) tags.push('<span class="tg calm">'+IC.lock+'التعليقات مقفولة</span>');
   if(pend) tags.push('<span class="tg warn">قيد المراجعة</span>');
   const rep=(!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button" aria-label="بلّغ">'+IC.flag+'</button>':'';
   return '<article class="pcard'+(p.pinned?' pinned':'')+(pend?' pend':'')+'" data-pid="'+p.id+'">'+
-    '<div class="phead">'+avatarHTML(p)+whoHTML(p,{k:'post',id:p.id})+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
+    (p.pinned?'<div class="sticker">مثبّت</div>':'')+
+    '<div class="phead">'+avatarHTML(p)+whoHTML(p)+'</div>'+
     '<p class="body'+(opts.clip?' clip':'')+'">'+esc(p.body)+'</p>'+
     (tags.length?'<div class="tagrow">'+tags.join('')+'</div>':'')+
     (pend?'<div class="note">منشورك مستني موافقة أحمد. مش بيظهر لحد غيرك لحد ما يتوافق عليه.</div>':'')+
@@ -576,28 +622,27 @@ async function loadFeed(more){
 }
 function paintMe(){
   const b=$('meBtn');
-  if(ME&&ME.name){ b.textContent=initial(ME.name); b.classList.remove('anon'); b.title=ME.name; }
+  if(ME&&ME.name){ b.textContent=initial(ME.name); b.style.setProperty('--av',whoColour(ME.name)); b.classList.remove('anon'); b.title=ME.name; }
   else { b.textContent='؟'; b.classList.add('anon'); }
 }
 
 /* ---------- interactions on the list ---------- */
 document.addEventListener('click',async ev=>{
-  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep],[data-prof-post],[data-prof-cmt]'):null;
+  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep]'):null;
   if(!t) return;
   if(t.dataset.like){ await toggleLike(+t.dataset.like,t); return; }
   if(t.dataset.clike){ await toggleCLike(+t.dataset.clike,t); return; }
   if(t.dataset.open){ openPost(+t.dataset.open); return; }
   if(t.dataset.rep){ askReport('post',+t.dataset.rep); return; }
   if(t.dataset.crep){ askReport('comment',+t.dataset.crep); return; }
-  if(t.dataset.profPost){ openProfile({post_id:+t.dataset.profPost}); return; }
-  if(t.dataset.profCmt){ openProfile({comment_id:+t.dataset.profCmt}); return; }
 });
 
 async function toggleLike(id,btn){
   const p=POSTS.find(x=>x.id===id); if(!p) return;
   const on=!p.liked;
   p.liked=on; p.likes=Math.max(0,p.likes+(on?1:-1));
-  btn.classList.toggle('on',on); btn.innerHTML=(on?IC.heartOn:IC.heart)+'<span class="n">'+p.likes+'</span>';
+  btn.classList.toggle('on',on); btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  btn.innerHTML=(on?IC.heartOn:IC.heart)+'<span class="n bump">'+p.likes+'</span>';
   const j=await rpc('feed_like',{p_code:CODE,p_device:DEV,p_post_id:id,p_on:on});
   if(!j||!j.ok){
     p.liked=!on; p.likes=Math.max(0,p.likes+(on?-1:1));
@@ -610,7 +655,8 @@ async function toggleCLike(id,btn){
   const c=(CUR.comments||[]).find(x=>x.id===id); if(!c) return;
   const on=!c.liked;
   c.liked=on; c.likes=Math.max(0,c.likes+(on?1:-1));
-  btn.classList.toggle('on',on); btn.innerHTML=(on?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span>';
+  btn.classList.toggle('on',on); btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  btn.innerHTML=(on?IC.heartOn:IC.heart)+'<span class="n bump">'+c.likes+'</span>';
   const j=await rpc('feed_clike',{p_code:CODE,p_device:DEV,p_comment_id:id,p_on:on});
   if(!j||!j.ok){
     c.liked=!on; c.likes=Math.max(0,c.likes+(on?-1:1));
@@ -686,7 +732,8 @@ function paintPost(){
   const pend=p.status==='pending';
   $('postBox').innerHTML=
     '<div class="pv">'+
-      '<div class="phead">'+avatarHTML(p)+whoHTML(p,{k:'post',id:p.id})+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
+      (p.pinned?'<div class="sticker">مثبّت</div>':'')+
+      '<div class="phead">'+avatarHTML(p)+whoHTML(p)+'</div>'+
       '<p class="body">'+esc(p.body)+'</p>'+
       (pend?'<div class="tagrow"><span class="tg warn">قيد المراجعة</span></div>'+
         '<div class="note">منشورك مستني موافقة أحمد.</div>':'')+
@@ -729,7 +776,7 @@ function paintPost(){
 }
 function commentHTML(c){
   return '<div class="cmt" data-cid="'+c.id+'">'+
-    '<div class="phead">'+avatarHTML(c)+whoHTML(c,{k:'cmt',id:c.id})+'</div>'+
+    '<div class="phead">'+avatarHTML(c)+whoHTML(c)+'</div>'+
     '<p class="body">'+esc(c.body)+'</p>'+
     '<div class="pfoot">'+
       '<button class="act'+(c.liked?' on':'')+'" data-clike="'+c.id+'" type="button">'+(c.liked?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span></button>'+
@@ -739,44 +786,45 @@ function commentHTML(c){
 }
 
 /* ---------- profile ---------- */
-async function openProfile(sel){
+async function openProfile(){
   setView('prof');
   $('profBox').innerHTML=skel(2);
-  const j=await rpc('feed_profile',{p_code:CODE,p_device:DEV,p_post_id:sel&&sel.post_id||null,p_comment_id:sel&&sel.comment_id||null});
+  const j=await rpc('feed_profile',{p_code:CODE,p_device:DEV});
   if(!j||!j.ok){
     $('profBox').innerHTML='<div class="empty"><div class="ic">'+IC.empty+'</div><h3>البروفايل مش متاح</h3><p>'+esc(why(j))+'</p></div>';
     return;
   }
   const pr=j.profile||{}, ct=j.counts||{}, posts=j.posts||[], ans=j.answers||[];
   let h='<div class="prof"><div class="banner"></div>'+
-    '<div class="av">'+esc(initial(pr.name))+'</div>'+
+    '<div class="av" style="--av:'+whoColour(pr.name)+'">'+esc(initial(pr.name))+'</div>'+
     '<h2>'+esc(pr.name||'طالب')+'</h2>'+
-    '<div class="dept">'+esc(pr.dept_ar||'')+'</div>'+
+    (pr.dept_ar?'<div class="dept">'+esc(pr.dept_ar)+'</div>':'')+
     '<div class="stats">'+
-      '<div class="stat"><b>'+ct.posts+'</b><span>منشور</span></div>'+
-      '<div class="stat"><b>'+ct.answers+'</b><span>رد</span></div>'+
-      '<div class="stat"><b>'+ct.likes+'</b><span>إعجاب على ردوده</span></div>'+
-    '</div></div>';
-  h+='<div class="sechead"><h2>منشوراته</h2><span class="line"></span></div>';
+      '<div class="stat"><b>'+ar(ct.posts||0)+'</b><span>منشور</span></div>'+
+      '<div class="stat"><b>'+ar(ct.answers||0)+'</b><span>رد</span></div>'+
+      '<div class="stat"><b>'+ar(ct.likes||0)+'</b><span>إعجاب على ردوده</span></div>'+
+    '</div>'+
+    '<div class="foot">ده بروفايلك إنت. محدش تاني يقدر يفتحه، والمنشورات والردود اللي كتبتها من غير اسم مش بتظهر هنا.</div>'+
+  '</div>';
+  h+='<div class="sechead"><span class="sq"></span><h2>منشوراتك</h2><span class="line"></span></div>';
   h+= posts.length ? posts.map(p=>'<div class="mini"><div class="t">'+esc(p.body)+'</div>'+
       '<div class="m"><span>'+esc(ago(p.created_at))+'</span>'+
-      '<span class="lk">'+IC.heart+' '+p.likes+'</span>'+
-      '<span class="lk">'+IC.chat+' '+p.comments+'</span></div></div>').join('')
-    : '<div class="locked">مفيش منشورات لسه.</div>';
-  h+='<div class="sechead"><h2>ردوده</h2><span class="line"></span></div>';
+      '<span class="lk">'+IC.heart+' '+ar(p.likes)+'</span>'+
+      '<span class="lk">'+IC.chat+' '+ar(p.comments)+'</span></div></div>').join('')
+    : '<div class="locked">لسه مفيش منشورات.</div>';
+  h+='<div class="sechead"><span class="sq"></span><h2>ردودك</h2><span class="line"></span></div>';
   h+= ans.length ? ans.map(c=>'<div class="mini"><div class="t">'+esc(c.body)+'</div>'+
       '<div class="m"><span>'+esc(ago(c.created_at))+'</span>'+
-      '<span class="lk">'+IC.heart+' '+c.likes+'</span></div>'+
+      '<span class="lk">'+IC.heart+' '+ar(c.likes)+'</span></div>'+
       '<div class="ex">رد على: '+esc(c.post_excerpt||'')+'</div></div>').join('')
-    : '<div class="locked">مفيش ردود لسه.</div>';
-  if(j.me) h+='<div class="note" style="text-align:center;margin-top:6px">ده بروفايلك إنت. المنشورات المجهولة مش بتظهر هنا.</div>';
+    : '<div class="locked">لسه مفيش ردود.</div>';
   $('profBox').innerHTML=h;
 }
 
 /* ---------- boot ---------- */
 $('meBtn').addEventListener('click',()=>{
   if(!CODE){ showGate(''); return; }
-  openProfile(null);
+  openProfile();
 });
 async function start(){
   if(await checkMaintenance()) return;
