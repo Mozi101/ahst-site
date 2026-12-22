@@ -1137,10 +1137,47 @@ function paintFeed(){
   $('tab-feed').innerHTML=
     '<div class="card"><h2>المنشورات <span class="hint">للمالك بس</span></h2>'+
     '<div class="tiny">كل منشور بيقف هنا الأول، ومش بيظهر للطلبة غير لما توافق عليه. الردود بتنزل فورًا وتقدر تحذفها من هنا. الاسم الحقيقي بيظهر ليك حتى في المنشورات والردود المجهولة.</div>'+
+    '<div id="claims" style="margin-top:10px"></div>'+
     '<div class="chips" id="fcounts" style="margin-top:10px"></div>'+
     '<div class="chips" id="ffil" style="margin-top:8px"></div>'+
     '<div id="flist" style="margin-top:12px"><div class="empty">بنجيب المنشورات…</div></div></div>';
+  loadClaims();
   loadFeedQ(true);
+}
+
+async function loadClaims(){
+  const box=$('claims'); if(!box) return;
+  const j=await rpc('admin_disputes_list',{p_token:T});
+  if(auth(j)) return;
+  if(!j||!j.ok){ box.innerHTML=''; return; }
+  const rows=j.disputes||[], n=(j.counts||{}).open||0;
+  if(!rows.length){ box.innerHTML=''; return; }
+  let h='<div class="sect" style="border-color:#C92A2A"><div class="sh" style="display:block">نزاعات على كود'+
+        '<div class="tiny" style="margin-top:2px">'+ar(n)+' مفتوح · الحساب متقفل لحد ما تقرر</div></div>';
+  h+= rows.map(c=>{
+    const ph=c.photo?'<img src="https://cxrketktvcksmovnmoac.supabase.co/storage/v1/object/public/avatars/'+esc(c.photo)+'" alt="" style="width:42px;height:42px;border-radius:999px;border:2.5px solid var(--ink);object-fit:cover;flex:0 0 auto">'
+      : '<span style="width:42px;height:42px;border-radius:999px;border:2.5px solid var(--ink);background:var(--paper);display:grid;place-items:center;flex:0 0 auto">'+esc((c.name||'؟').slice(0,1))+'</span>';
+    return '<div class="logrow" style="align-items:flex-start;gap:9px;margin-top:10px">'+ph+
+      '<div style="flex:1;min-width:0">'+
+        '<div style="font-size:14px;font-weight:700">'+esc(c.name||'—')+' <span class="badge warn">متقفل</span></div>'+
+        '<div class="tiny">'+esc(c.code||'')+' · '+esc(c.dept_ar||'')+' · جهاز '+esc(c.device||'—')+'</div>'+
+        '<div class="tiny">اتبلّغ عليه '+esc(FWHEN(c.created_at))+'</div>'+
+      '</div></div>'+
+      '<div class="chips" style="margin-top:6px">'+
+        '<button class="btn sm" data-claim="release" data-code="'+esc(c.code)+'" data-id="'+c.id+'">رجّع الكود للطالب</button>'+
+        '<button class="btn sm ghost" data-claim="dismiss" data-code="'+esc(c.code)+'" data-id="'+c.id+'">سيبها زي ما هي</button>'+
+      '</div>';
+  }).join('');
+  h+='</div>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-claim]').forEach(b=>b.addEventListener('click',()=>claimAct(b.dataset.claim,b.dataset.id)));
+}
+
+async function claimAct(action,id){
+  const r=await rpc('admin_dispute_action',{p_token:T,p_action:action,p_id:+id});
+  if(auth(r)) return;
+  if(r&&r.ok){ toast(action==='release'?'الكود رجع فاضي، الطالب الحقيقي يدخله':'الحساب اتفتح زي ما هو'); loadClaims(); loadFeedQ(false); }
+  else toast(why(r));
 }
 
 async function loadFeedQ(show){
