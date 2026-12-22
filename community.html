@@ -112,7 +112,8 @@ main{display:block}
   font-size:15px;line-height:1;overflow:hidden}
 .av.anon{background:var(--paper2)}
 .av svg{width:19px;height:19px}
-.who{flex:1;min-width:0}
+.who{flex:1;min-width:0;text-align:start}
+button.who{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
 .who .nm{font-weight:700;font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .nm.anon{color:var(--muted);font-weight:400}
 .who .sub{font-size:12.5px;color:var(--muted);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -520,10 +521,12 @@ function avatarHTML(o){
   if(o.anon) return '<div class="av anon" aria-hidden="true">'+IC.mask+'</div>';
   return '<div class="av" aria-hidden="true">'+esc(initial(o.author&&o.author.name))+'</div>';
 }
-function whoHTML(o){
+function whoHTML(o,tap){
   if(o.anon) return '<div class="who"><div class="nm anon">عضو مجهول</div><div class="sub">'+esc(ago(o.created_at))+'</div></div>';
   const nm=(o.author&&o.author.name)||'طالب', dp=(o.author&&o.author.dept_ar)||'';
-  return '<div class="who"><div class="nm">'+esc(nm)+'</div><div class="sub">'+esc(dp?dp+' · ':'')+esc(ago(o.created_at))+'</div></div>';
+  const inner='<div class="nm">'+esc(nm)+'</div><div class="sub">'+esc(dp?dp+' · ':'')+esc(ago(o.created_at))+'</div>';
+  if(tap) return '<button class="who" type="button" data-prof-'+tap.k+'="'+tap.id+'" aria-label="بروفايل '+esc(nm)+'">'+inner+'</button>';
+  return '<div class="who">'+inner+'</div>';
 }
 function postHTML(p,opts){
   opts=opts||{};
@@ -534,7 +537,7 @@ function postHTML(p,opts){
   if(pend) tags.push('<span class="tg warn">قيد المراجعة</span>');
   const rep=(!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button" aria-label="بلّغ">'+IC.flag+'</button>':'';
   return '<article class="pcard'+(p.pinned?' pinned':'')+(pend?' pend':'')+'" data-pid="'+p.id+'">'+
-    '<div class="phead">'+avatarHTML(p)+whoHTML(p)+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
+    '<div class="phead">'+avatarHTML(p)+whoHTML(p,{k:'post',id:p.id})+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
     '<p class="body'+(opts.clip?' clip':'')+'">'+esc(p.body)+'</p>'+
     (tags.length?'<div class="tagrow">'+tags.join('')+'</div>':'')+
     (pend?'<div class="note">منشورك مستني موافقة أحمد. مش بيظهر لحد غيرك لحد ما يتوافق عليه.</div>':'')+
@@ -684,7 +687,7 @@ function paintPost(){
   const pend=p.status==='pending';
   $('postBox').innerHTML=
     '<div class="pv">'+
-      '<div class="phead">'+avatarHTML(p)+whoHTML(p)+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
+      '<div class="phead">'+avatarHTML(p)+whoHTML(p,{k:'post',id:p.id})+(p.pinned?'<span class="pin">مثبّت</span>':'')+'</div>'+
       '<p class="body">'+esc(p.body)+'</p>'+
       (pend?'<div class="tagrow"><span class="tg warn">قيد المراجعة</span></div>'+
         '<div class="note">منشورك مستني موافقة أحمد.</div>':'')+
@@ -727,7 +730,7 @@ function paintPost(){
 }
 function commentHTML(c){
   return '<div class="cmt" data-cid="'+c.id+'">'+
-    '<div class="phead">'+avatarHTML(c)+whoHTML(c)+'</div>'+
+    '<div class="phead">'+avatarHTML(c)+whoHTML(c,{k:'cmt',id:c.id})+'</div>'+
     '<p class="body">'+esc(c.body)+'</p>'+
     '<div class="pfoot">'+
       '<button class="act'+(c.liked?' on':'')+'" data-clike="'+c.id+'" type="button">'+(c.liked?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span></button>'+
