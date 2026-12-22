@@ -246,6 +246,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
     <button class="tab" data-tab="files">الملفات</button>
     <button class="tab" data-tab="ann">إشعار</button>
     <button class="tab" data-tab="site">الموقع</button>
+    <button class="tab" data-tab="feed">المنشورات</button>
     <button class="tab" data-tab="stats">الإحصائيات</button>
     <button class="tab" data-tab="admins">المشرفين</button>
     <button class="tab" data-tab="audit">السجل</button>
@@ -255,6 +256,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <section id="tab-files" class="hide"></section>
   <section id="tab-ann" class="hide"></section>
   <section id="tab-site" class="hide"></section>
+  <section id="tab-feed" class="hide"></section>
   <section id="tab-stats" class="hide"></section>
   <section id="tab-admins" class="hide"></section>
   <section id="tab-audit" class="hide"></section>
@@ -358,11 +360,11 @@ function paintWho(){
 /* owner-only screens are not offered to a lower admin at all (the server still guards them) */
 function paintTabs(){
   const owner=ROLE==='owner';
-  ['stats','admins','audit','site'].forEach(k=>{
+  ['stats','admins','audit','site','feed'].forEach(k=>{
     const b=document.querySelector('.tab[data-tab="'+k+'"]');
     if(b) b.classList.toggle('hide',!owner);
   });
-  if(!owner && ['stats','admins','audit','site'].includes(CURTAB)) go('roster');
+  if(!owner && ['stats','admins','audit','site','feed'].includes(CURTAB)) go('roster');
 }
 let CURTAB='roster';
 function logout(msg){
@@ -437,12 +439,13 @@ function go(t){
   if(btn&&btn.classList.contains('hide')) t='roster';
   CURTAB=t;
   document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));
-  ['roster','files','ann','site','stats','admins','audit','set'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==t));
+  ['roster','files','ann','site','feed','stats','admins','audit','set'].forEach(k=>$('tab-'+k).classList.toggle('hide',k!==t));
   if(t==='roster') loadRoster();
   if(t==='files') paintFiles();
   if(t==='ann') paintAnn();
   if(t==='stats') paintStats(); else stopStats();
   if(t==='site') paintSite(); else stopSite();
+  if(t==='feed') paintFeed();
   if(t==='set') paintSettings();
   if(t==='admins') paintAdmins();
   if(t==='audit') paintAudit();
@@ -1120,6 +1123,120 @@ async function paintAudit(){
   if(t){ signedIn({token:t,username:u,role:r}); return; }
   $('login').classList.remove('hide');
 })();
+
+/* ---------- community feed moderation (owner only, server decides) ---------- */
+let FST='pending', FPOSTS=[], FCOUNTS={}, FBUSY=false;
+const FWHEN=ts=>{ const d=new Date(ts); if(isNaN(d)) return '';
+  const p=n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()); };
+
+function paintFeed(){
+  $('tab-feed').innerHTML=
+    '<div class="card"><h2>المنشورات <span class="hint">للمالك بس</span></h2>'+
+    '<div class="tiny">كل منشور بيقف هنا الأول، ومش بيظهر للطلبة غير لما توافق عليه. الردود بتنزل فورًا وتقدر تحذفها من هنا. الاسم الحقيقي بيظهر ليك حتى في المنشورات والردود المجهولة.</div>'+
+    '<div class="chips" id="fcounts" style="margin-top:10px"></div>'+
+    '<div class="chips" id="ffil" style="margin-top:8px"></div>'+
+    '<div id="flist" style="margin-top:12px"><div class="empty">بنجيب المنشورات…</div></div></div>';
+  loadFeedQ(true);
+}
+
+async function loadFeedQ(show){
+  const box=$('flist');
+  if(show&&box) box.innerHTML='<div class="empty">بنجيب المنشورات…</div>';
+  const j=await rpc('admin_feed_list',{p_token:T,p_status:FST,p_limit:50});
+  if(auth(j)) return;
+  if(!j||!j.ok){ if(box) box.innerHTML='<div class="empty">'+esc(why(j))+'</div>'; return; }
+  FPOSTS=j.posts||[]; FCOUNTS=j.counts||{};
+  paintFeedCounts();
+  if(!box) return;
+  if(!FPOSTS.length){
+    box.innerHTML='<div class="empty">'+(FST==='pending'?'مفيش منشورات مستنية موافقتك.':'مفيش حاجة هنا.')+'</div>';
+    return;
+  }
+  box.innerHTML=FPOSTS.map(feedCard).join('');
+  box.querySelectorAll('[data-fact]').forEach(b=>b.addEventListener('click',()=>feedAct(b.dataset.fact,+b.dataset.fid)));
+  box.querySelectorAll('[data-fcmt]').forEach(b=>b.addEventListener('click',()=>feedAct(b.dataset.fcmt,+b.dataset.fid)));
+}
+function paintFeedCounts(){
+  const c=FCOUNTS||{};
+  const cc=$('fcounts');
+  if(cc) cc.innerHTML=
+    '<span class="chip">قيد المراجعة '+ar(c.pending||0)+'</span>'+
+    '<span class="chip">المنشور '+ar(c.approved||0)+'</span>'+
+    '<span class="chip">المرفوض '+ar(c.rejected||0)+'</span>'+
+    '<span class="chip">ردود '+ar(c.comments||0)+'</span>'+
+    (c.reports?('<span class="chip on">بلاغات '+ar(c.reports)+'</span>'):'<span class="chip">بلاغات 0</span>');
+  const ff=$('ffil');
+  if(ff){
+    const opts=[['pending','قيد المراجعة'],['approved','المنشور'],['rejected','المرفوض']];
+    ff.innerHTML=opts.map(o=>'<button class="chip'+(FST===o[0]?' on':'')+'" data-fst="'+o[0]+'">'+o[1]+'</button>').join('');
+    ff.querySelectorAll('[data-fst]').forEach(b=>b.addEventListener('click',()=>{ FST=b.dataset.fst; paintFeed(); }));
+  }
+}
+function feedCard(p){
+  const au=p.author||{};
+  const who=p.anon
+    ? '<b>'+esc(au.name||'—')+'</b> <span class="badge warn">مجهول للطلبة</span>'
+    : '<b>'+esc(au.name||'—')+'</b>';
+  const badges=[];
+  if(p.pinned) badges.push('<span class="badge">مثبّت</span>');
+  if(p.comments_closed) badges.push('<span class="badge">التعليقات مقفولة</span>');
+  if(p.deleted) badges.push('<span class="badge warn">محذوف</span>');
+  if(p.reports>0) badges.push('<span class="badge warn">'+ar(p.reports)+' بلاغ</span>');
+  let acts='';
+  if(p.status==='pending'){
+    acts='<button class="btn sm" data-fact="approve" data-fid="'+p.id+'">موافقة ونشر</button>'+
+         '<button class="btn sm ghost" data-fact="reject" data-fid="'+p.id+'">رفض</button>';
+  } else if(p.status==='approved'){
+    acts=(p.deleted
+        ? '<button class="btn sm" data-fact="undel_post" data-fid="'+p.id+'">استرجاع</button>'
+        : '<button class="btn sm danger" data-fact="del_post" data-fid="'+p.id+'">حذف</button>')+
+      '<button class="btn sm ghost" data-fact="'+(p.comments_closed?'open_comments':'close_comments')+'" data-fid="'+p.id+'">'+
+        (p.comments_closed?'افتح التعليقات':'اقفل التعليقات')+'</button>'+
+      '<button class="btn sm ghost" data-fact="'+(p.pinned?'unpin':'pin')+'" data-fid="'+p.id+'">'+
+        (p.pinned?'شيل التثبيت':'ثبّت');
+  } else if(p.status==='rejected'){
+    acts='<button class="btn sm" data-fact="approve" data-fid="'+p.id+'">موافقة ونشر</button>'+
+         (p.deleted?'<button class="btn sm ghost" data-fact="undel_post" data-fid="'+p.id+'">استرجاع</button>'
+                   :'<button class="btn sm danger" data-fact="del_post" data-fid="'+p.id+'">حذف</button>');
+  }
+  if(p.reports>0) acts+='<button class="btn sm ghost" data-fact="clear_reports" data-fid="'+p.id+'">شيل البلاغات</button>';
+  const cm=(p.comments_list||[]);
+  const cmHtml=cm.length? cm.map(c=>{
+    const ca=c.author||{};
+    return '<div class="logrow" style="align-items:flex-start;gap:8px">'+
+      '<div style="flex:1;min-width:0">'+
+        '<div class="tiny">'+(c.anon?'<b>'+esc(ca.name||'—')+'</b> <span class="badge warn">مجهول</span>':'<b>'+esc(ca.name||'—')+'</b>')+
+          ' · '+esc(FWHEN(c.created_at))+(c.deleted?' · <span style="color:#C92A2A">محذوف</span>':'')+
+          (c.reports?(' · <span style="color:#C92A2A">'+ar(c.reports)+' بلاغ</span>'):'')+'</div>'+
+        '<div style="font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(c.body)+'</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:6px;flex:0 0 auto">'+
+        (c.deleted?'<button class="btn sm" data-fcmt="undel_comment" data-fid="'+c.id+'">استرجاع</button>'
+                  :'<button class="btn sm danger" data-fcmt="del_comment" data-fid="'+c.id+'">حذف</button>')+
+        (c.reports?'<button class="btn sm ghost" data-fcmt="clear_comment_reports" data-fid="'+c.id+'">شيل البلاغ</button>':'')+
+      '</div></div>';
+  }).join('') : '<div class="tiny">مفيش ردود.</div>';
+  return '<div class="sect">'+
+    '<div class="sh">'+who+'<div class="tiny">'+esc(au.code||'')+' · '+esc(au.dept_ar||'')+' · '+esc(FWHEN(p.created_at))+
+      ' · '+ar(p.likes)+' إعجاب · '+ar(p.comments)+' رد</div></div>'+
+    (badges.length?'<div class="chips" style="margin:6px 0 4px">'+badges.join('')+'</div>':'')+
+    '<div style="font-size:15px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px">'+esc(p.body)+'</div>'+
+    '<div class="chips" style="margin-bottom:8px">'+acts+'</div>'+
+    '<div class="tiny" style="margin-bottom:4px">الردود</div>'+cmHtml+
+  '</div>';
+}
+async function feedAct(action,id){
+  if(FBUSY) return; FBUSY=true;
+  const r=await rpc('admin_feed_action',{p_token:T,p_action:action,p_id:id});
+  FBUSY=false;
+  if(auth(r)) return;
+  if(r&&r.ok){ toast(FDONE[action]||'تم'); loadFeedQ(false); }
+  else toast(why(r));
+}
+const FDONE={approve:'المنشور اتنشر',reject:'المنشور اترفض',del_post:'المنشور اتحذف',undel_post:'المنشور رجع',
+  del_comment:'الرد اتحذف',undel_comment:'الرد رجع',close_comments:'التعليقات اتقفلت',open_comments:'التعليقات اتفتحت',
+  pin:'المنشور اتثبّت',unpin:'التثبيت اتشال',clear_reports:'البلاغات اتشالت',clear_comment_reports:'البلاغ اتشال'};
 
 </script>
 </body>
