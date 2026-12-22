@@ -671,6 +671,7 @@ html.mt-on body>*:not(#mt){display:none !important}
   <div class="in">
     <a class="brand" href="#hero" aria-label="AHST"><img class="mark" src="logo.png" alt="AHST"></a>
     <div class="topright">
+      <a class="prof" href="community.html" style="text-decoration:none">المجتمع</a>
       <button class="prof" id="prof" hidden>👤 <span id="profName">أنا</span></button>
       <button class="lo" id="logout" hidden>خروج</button>
     </div>
@@ -769,6 +770,7 @@ html.mt-on body>*:not(#mt){display:none !important}
         <img class="fmark" src="logo.png" alt="AHST">
         <p>يلا مش خساره فيكو ويب سايت زي ده.</p>
         <a href="privacy.html" style="color:inherit;font-size:12.5px;opacity:.7;text-decoration:underline">سياسة الخصوصية</a>
+        <a href="community.html" style="color:inherit;font-size:12.5px;opacity:.7;text-decoration:underline">المجتمع</a>
       </div>
       <a class="wa" href="https://wa.me/201002173470?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%D8%8C%20%D8%AC%D8%A7%D9%8A%20%D9%85%D9%86%20%D9%85%D9%88%D9%82%D8%B9%20%D9%85%D8%AD%D8%A7%D8%B6%D8%B1%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AF%D9%81%D8%B9%D8%A9%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B3%D8%A3%D9%84%20%D8%B9%D9%86%20%D8%AD%D8%A7%D8%AC%D8%A9." target="_blank" rel="noopener" aria-label="كلّمنا على واتساب">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.53 0-3.03-.41-4.34-1.19l-.31-.18-3.22.85.86-3.14-.2-.32a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.54-3.69 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43-.14 0-.31-.01-.47-.01-.16 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg>
@@ -1428,7 +1430,7 @@ async function downloadFile(path){
 }
 
 const PUB = 'sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
-const RPC = 'https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_login';
+const RPC = 'https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_login_v2';
 const DEV_KEY = 'ahst_dev', CODE_KEY = 'ahst_code';
 let DEV = localStorage.getItem(DEV_KEY);
 if(!DEV){ DEV = 'd-' + Math.random().toString(36).slice(2) + Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem(DEV_KEY, DEV); }
@@ -1606,8 +1608,12 @@ async function submitCode(){
     setAllDep(res.all_departments);
     setDept(res.dept || gDept);
     gmsg.textContent = '';
+    if(res.profile_needed){ showSetup(code, res); return; }
     if(!sameSet(res.dept || gDept)){ sessionStorage.setItem('ahst_skipgate','1'); location.reload(); return; }
     openApp();
+  } else if(res.reason === 'used_elsewhere'){
+    gmsg.textContent = MSG.used_elsewhere;
+    offerClaim(code);
   } else if(res.reason === 'dept'){
     gmsg.textContent = MSG.dept;
   } else if(res.reason === 'blocked'){
@@ -1619,6 +1625,126 @@ async function submitCode(){
   }
 }
 gbtn.addEventListener('click', submitCode);
+
+function offerClaim(code){
+  const card = document.querySelector('#gate .gcard');
+  if(card.querySelector('#mineBtn')) return;
+  const b = document.createElement('button');
+  b.id='mineBtn'; b.type='button'; b.textContent='الكود ده بتاعي';
+  b.style.cssText='margin-top:10px;background:#fff;border:2.5px solid #111114;border-radius:999px;padding:9px 18px;font:inherit;width:100%';
+  const p = document.createElement('p');
+  p.style.cssText='font-size:13px;color:#5B5E64;margin:8px 0 0;line-height:1.6';
+  p.textContent='لو الكود ده كودك إنت وحد تاني سبقك عليه، دوس هنا. الحساب هيتقفل على طول وأحمد هيراجعه.';
+  card.appendChild(b); card.appendChild(p);
+  b.addEventListener('click', async ()=>{
+    b.disabled=true; b.textContent='بنبلّغ…'; p.textContent='';
+    let j=null;
+    try{
+      const r=await fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/feed_dispute',
+        {method:'POST',headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+         body:JSON.stringify({p_code:code,p_device:DEV,p_note:null})});
+      j=await r.json();
+    }catch(e){ j={ok:false,reason:'net'}; }
+    b.disabled=false; b.textContent='الكود ده بتاعي';
+    if(j&&j.ok){ p.textContent='وصلنا. الحساب اللي ماسك الكود اتقفل، وأحمد هيراجعه ويرجّعلك الكود.'; p.style.color='#2F7A21'; return; }
+    p.textContent = (j&&j.reason==='slow') ? 'بلّغت قبل كده النهارده. استنى شوية.' : 'مش قادر أبلّغ دلوقتي، جرّب تاني.';
+    p.style.color='#8A1C12';
+  });
+}
+
+function showWaiting(res){
+  const card = document.querySelector('#gate .gcard');
+  const nm = localStorage.getItem('ahst_name') || res.name || '';
+  card.innerHTML =
+    '<span class="gtag">مستني موافقة</span>'+
+    '<h2>طلبك وصل</h2>'+
+    '<p>'+escD(nm)+'، حسابك اتعمل وبقى مستني موافقة أحمد. أول ما يوافق تقدر تدخل عادي.</p>'+
+    '<p class="glabel">لو الاسم مش اسمك، كلّمه وقوله.</p>'+
+    '<button id="waitOut">تسجيل خروج</button>';
+  document.getElementById('waitOut').addEventListener('click', ()=>{
+    localStorage.removeItem(CODE_KEY);
+    location.reload();
+  });
+}
+
+/* ---------- first entry: confirm the name from the roster + photo ---------- */
+function showSetup(code, res){
+  const card = document.querySelector('#gate .gcard');
+  card.innerHTML =
+    '<span class="gtag">أول مرة تدخل</span>'+
+    '<h2>عرّفنا بنفسك</h2>'+
+    '<p>اكتب اسمك زي ما هو مكتوب في كشف الدفعة بالظبط، عشان الحساب يبقى باسمك إنت.</p>'+
+    '<input id="sname" type="text" autocomplete="name" placeholder="اسمك بالكامل" aria-label="اسمك" style="letter-spacing:normal;text-align:right;font-family:inherit;font-size:16px">'+
+    '<p class="glabel">صورتك (اختياري)</p>'+
+    '<div style="display:flex;align-items:center;gap:10px;margin:6px 0 4px">'+
+      '<div id="sphBox" style="width:56px;height:56px;border-radius:999px;border:2.5px solid var(--ink,#111114);'+
+        'background:#F0DAC0;overflow:hidden;display:grid;place-items:center;font-size:20px;flex:0 0 auto">؟</div>'+
+      '<button id="sphPick" type="button" style="border:2.5px solid #111114;border-radius:999px;padding:7px 14px;background:#fff;font:inherit">اختار صورة</button>'+
+    '</div>'+
+    '<input id="sfile" type="file" accept="image/*" hidden>'+
+    '<button id="sgo">كمّل</button>'+
+    '<p id="smsg" role="status"></p>';
+  let PHOTO=null;
+  const nm=document.getElementById('sname'), msg=document.getElementById('smsg'), go=document.getElementById('sgo');
+  document.getElementById('sphPick').addEventListener('click',()=>document.getElementById('sfile').click());
+  document.getElementById('sfile').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f) return;
+    if(f.size>8*1024*1024){ msg.textContent='الصورة كبيرة، جرّب صورة أصغر.'; return; }
+    PHOTO=f;
+    const box=document.getElementById('sphBox');
+    box.innerHTML='<img src="'+URL.createObjectURL(f)+'" alt="" style="width:100%;height:100%;object-fit:cover;display:block">';
+    msg.textContent='';
+  });
+  async function shrink(file){
+    try{
+      const bmp=await createImageBitmap(file);
+      const max=800; let w=bmp.width,h=bmp.height;
+      if(Math.max(w,h)>max){ const k=max/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(bmp,0,0,w,h);
+      return (await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)))||file;
+    }catch(e){ return file; }
+  }
+  function uuid4(){
+    if(crypto&&crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);});
+  }
+  go.addEventListener('click',async()=>{
+    const name=String(nm.value||'').trim();
+    if(name.split(/\s+/).filter(Boolean).length<2){ msg.textContent='اكتب اسمك بالكامل زي الكشف.'; return; }
+    go.disabled=true; const old=go.textContent; go.textContent='بنسجّل…'; msg.textContent='';
+    let photo=null;
+    try{
+      if(PHOTO){
+        const blob=await shrink(PHOTO);
+        const fname=uuid4()+'.jpg';
+        const up=await fetch('https://cxrketktvcksmovnmoac.supabase.co/storage/v1/object/avatars/'+fname,
+          {method:'POST',headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'image/jpeg'},body:blob});
+        if(!up.ok) throw new Error('upload');
+        photo=fname;
+      }
+    }catch(e){
+      go.disabled=false; go.textContent=old; msg.textContent='مش قادر أرفع الصورة، جرّب تاني أو كمّل من غيرها.'; return;
+    }
+    let j=null;
+    try{
+      const r=await fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/site_profile_set',
+        {method:'POST',headers:{'apikey':PUB,'Authorization':'Bearer '+PUB,'Content-Type':'application/json'},
+         body:JSON.stringify({p_code:code,p_device:DEV,p_name:name,p_photo:photo})});
+      j=await r.json();
+    }catch(e){ j={ok:false,reason:'net'}; }
+    go.disabled=false; go.textContent=old;
+    if(j&&j.ok){
+      if(j.name) localStorage.setItem('ahst_name',j.name);
+      if(j.photo) localStorage.setItem('ahst_photo',j.photo);
+      openApp();
+      return;
+    }
+    if(j&&j.reason==='name'){ msg.textContent='الاسم مش مطابق لكشف الدفعة. اكتبه زي ما هو بالظبط.'; return; }
+    if(j&&j.reason==='bad_image'){ msg.textContent='الصورة مش مقبولة، جرّب صورة تانية.'; return; }
+    msg.textContent='مش قادر أسجّل دلوقتي، جرّب تاني.';
+  });
+}
 gcode.addEventListener('keydown', e => { if(e.key === 'Enter') submitCode(); });
 (async () => {
   let mt = {};
