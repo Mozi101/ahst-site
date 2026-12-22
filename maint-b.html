@@ -30,7 +30,7 @@
 
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
-body.b{background:#F8E9D2;color:#111114;font-family:'Almarai',system-ui,sans-serif;
+body.b{background:#F8E9D2;color:#111114;font-family:'Almarai','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','DejaVu Sans','Noto Sans Symbols 2',system-ui,sans-serif;
   min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;position:relative}
 body.b::before{content:'';position:fixed;inset:0;z-index:-1;
   background-image:radial-gradient(#111114 1.1px,transparent 1.1px);background-size:20px 20px;opacity:.08}
@@ -78,7 +78,7 @@ body.b::before{content:'';position:fixed;inset:0;z-index:-1;
       <div class="disc"><img class="face" src="logo.png" alt="AHST" width="150" height="150" decoding="async"></div>
     </div>
     <h1><span>الموقع</span><span class="hl">تحت الصيانة</span></h1>
-    <p class="msg" id="msg" data-fb="في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر 🖤"></p>
+    <p class="msg" id="msg" data-fb="في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر ❤️⏳"></p>
     <p class="note">الموقع هيرجع تاني في أقرب وقت. شكرًا لصبركم.</p>
   </main>
   <div class="tape bot" aria-hidden="true"><div class="run"></div></div>
@@ -88,7 +88,7 @@ body.b::before{content:'';position:fixed;inset:0;z-index:-1;
 (function(){
   var msg=document.getElementById('msg');
   var PUB='sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
-  var FB='في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر 🖤';
+  var FB='في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر ❤️⏳';
   function fill(t){ if(msg){ var s=(t||'').trim(); msg.textContent = s || FB; } }
   fill((msg && msg.dataset.fb) || FB);
   fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/maintenance_state',{method:'POST',

@@ -30,7 +30,7 @@
 
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%}
-body.c{background:#111114;color:#B7F5A8;font-family:'Almarai',system-ui,sans-serif;
+body.c{background:#111114;color:#B7F5A8;font-family:'Almarai','Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','DejaVu Sans','Noto Sans Symbols 2',system-ui,sans-serif;
   min-height:100dvh;display:flex;flex-direction:column;padding:24px 22px 30px;
   -webkit-font-smoothing:antialiased}
 .c main{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
@@ -63,7 +63,7 @@ body.c{background:#111114;color:#B7F5A8;font-family:'Almarai',system-ui,sans-ser
     </header>
     <div class="push"></div>
     <h1><span>الموقع</span><span>تحت الصيانة</span></h1>
-    <p class="msg" id="msg" data-fb="في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر 🖤"></p>
+    <p class="msg" id="msg" data-fb="في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر ❤️⏳"></p>
     <div class="push2"></div>
     <p class="note">الموقع هيرجع تاني في أقرب وقت. شكرًا لصبركم.</p>
   </main>
@@ -73,7 +73,7 @@ body.c{background:#111114;color:#B7F5A8;font-family:'Almarai',system-ui,sans-ser
 (function(){
   var msg=document.getElementById('msg');
   var PUB='sb_publishable_PdbyNC16z9I9mdZlUn1Qzg_JAoSyFQW';
-  var FB='في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر 🖤';
+  var FB='في صيانة في الموقع دلوقتي.. الدروس والامتحانات هتفضل زي ما هي اول ما الموقع يشتغل.. اوعدك مش هأخر ❤️⏳';
   function fill(t){ if(msg){ var s=(t||'').trim(); msg.textContent = s || FB; } }
   fill((msg && msg.dataset.fb) || FB);
   fetch('https://cxrketktvcksmovnmoac.supabase.co/rest/v1/rpc/maintenance_state',{method:'POST',
