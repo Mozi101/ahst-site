@@ -82,8 +82,8 @@ main{display:block}
   min-height:108px;resize:none;outline:none;font-size:17px;line-height:1.85;color:var(--ink)}
 .compose textarea:focus{background:#FFFDF6}
 .compose textarea::placeholder{color:#9A9284}
-.crow{display:flex;align-items:center;gap:9px;padding:0 13px 13px;flex-wrap:wrap}
-.cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.crow{display:flex;align-items:center;gap:8px;padding:0 13px 13px;flex-wrap:nowrap}
+.cnt{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
 .cnt.over{color:#C92A2A;font-weight:700}
 .anonT{display:flex;align-items:center;gap:8px;background:var(--paper);border:2.5px solid var(--ink);
   border-radius:999px;padding:5px 11px 5px 7px;transition:background .18s,transform .14s var(--spring);box-shadow:2px 2px 0 var(--ink)}
@@ -97,7 +97,7 @@ main{display:block}
 .anonT[aria-pressed="true"] .sw{background:var(--ink)}
 .anonT[aria-pressed="true"] .sw::after{background:var(--paper);transform:translateX(-14px)}
 .anonT .tx{font-size:13px;line-height:1.2;font-weight:700;white-space:nowrap}
-.send{flex:0 0 auto;margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;
+.send{flex:0 0 auto;margin-inline-start:auto;padding:9px 18px 10px;display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;
   border:3px solid var(--ink);border-radius:999px;padding:9px 22px 10px;font-family:'Baloo Bhaijaan 2';font-size:17px;
   box-shadow:var(--sh-xs);transition:transform .16s var(--spring),box-shadow .16s}
 .send:active{transform:translate(3px,3px);box-shadow:none}
@@ -241,6 +241,31 @@ main{display:block}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- gate ---------- */
+.pimg{margin-top:12px;border:2.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden;
+  background:var(--paper2);box-shadow:3px 3px 0 var(--ink)}
+.pimg img{display:block;width:100%;max-height:430px;object-fit:cover}
+.pimg.sm{margin-top:9px;box-shadow:2px 2px 0 var(--ink)}
+.pimg.sm img{max-height:280px}
+.imgBtn{flex:0 0 auto;width:40px;height:40px;border-radius:999px;border:2.5px solid var(--ink);
+  background:#fff;box-shadow:2px 2px 0 var(--ink);display:grid;place-items:center;transition:transform .14s var(--spring)}
+.imgBtn:active{transform:translate(2px,2px);box-shadow:none}
+.imgBtn svg{width:19px;height:19px}
+.prev{display:flex;align-items:flex-start;gap:8px;padding:0 13px 12px}
+.prev[hidden]{display:none}
+.prev .box{position:relative;border:2.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden;
+  box-shadow:3px 3px 0 var(--ink);width:96px;height:96px;flex:0 0 auto}
+.prev .box img{width:100%;height:100%;object-fit:cover;display:block}
+.prev .x{position:absolute;top:-2px;inset-inline-end:-2px;width:26px;height:26px;border-radius:999px;
+  background:var(--ink);color:#fff;border:2px solid var(--paper);display:grid;place-items:center;font-size:15px;line-height:1}
+.prev .t{font-size:12px;color:var(--muted);padding-top:6px;line-height:1.5}
+.replies{margin-top:10px;padding-inline-start:14px;border-inline-start:3px solid var(--paper2);
+  display:flex;flex-direction:column;gap:9px}
+.replyChip{display:flex;align-items:center;gap:8px;background:var(--yellow);border:2.5px solid var(--ink);
+  border-radius:999px;padding:3px 10px 4px;font-size:12px;margin:0 0 8px;box-shadow:2px 2px 0 var(--ink)}
+.replyChip button{margin-inline-start:auto;font-size:15px;line-height:1}
+.act.sm{padding:4px 10px 5px;font-size:12.5px;box-shadow:2px 2px 0 var(--ink)}
+.act.sm svg{width:14px;height:14px}
+
 .gate{position:fixed;inset:0;z-index:100;background:var(--paper);display:flex;align-items:center;
   justify-content:center;padding:24px 18px;overflow-y:auto}
 .gate.off{display:none}
@@ -324,10 +349,18 @@ main{display:block}
         <span class="sw" aria-hidden="true"></span>
         <span class="tx">بدون اسمي</span>
       </button>
+      <button class="imgBtn" id="pickImg" type="button" aria-label="ضيف صورة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.2-4.2 3 3 2.6-2.6 5.2 5.2"/></svg>
+      </button>
+      <input type="file" id="fileIn" accept="image/*" hidden>
       <span class="cnt" id="cnt">0 / 1200</span>
       <button class="send" id="sendBtn" type="button">انشر
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
+    </div>
+    <div class="prev" id="prevWrap" hidden>
+      <div class="box"><img id="prevImg" alt=""><button class="x" id="prevX" type="button" aria-label="شيل الصورة">×</button></div>
+      <div class="t">الصورة هتنزل مع البوست.<br>لحد ٥ ميجا.</div>
     </div>
     <div class="note" id="anonNote" hidden>هينزل باسم مجهول. مفيش اسم ولا قسم هيظهر لحد، وأحمد بس اللي يعرف مين كتبه.</div>
     <div id="composeMsg"></div>
@@ -449,6 +482,8 @@ const RM={
   closed:'التعليقات مقفولة على المنشور ده.',
   gone:'المنشور ده مش موجود خلاص.',
   auth:'الجلسة خلصت.',
+  bad_image:'الصورة مش مقبولة، جرّب صورة تانية.',
+  upload:'مش قادر أرفع الصورة دلوقتي، جرّب تاني.',
   net:'النت قطع، جرّب تاني.'
 };
 function why(j){
@@ -583,7 +618,8 @@ function postHTML(p,opts){
   return '<article class="pcard'+(p.pinned?' pinned':'')+(pend?' pend':'')+'" data-pid="'+p.id+'">'+
     (p.pinned?'<div class="sticker">مثبّت</div>':'')+
     '<div class="phead">'+avatarHTML(p)+whoHTML(p)+'</div>'+
-    '<p class="body'+(opts.clip?' clip':'')+'">'+esc(p.body)+'</p>'+
+    (p.body?'<p class="body'+(opts.clip?' clip':'')+'">'+esc(p.body)+'</p>':'')+
+    (p.image?'<div class="pimg'+(opts.clip?' sm':'')+'"><img src="'+esc(imgURL(p.image))+'" alt="" loading="lazy"></div>':'')+
     (tags.length?'<div class="tagrow">'+tags.join('')+'</div>':'')+
     (pend?'<div class="note">منشورك مستني موافقة أحمد. مش بيظهر لحد غيرك لحد ما يتوافق عليه.</div>':'')+
     '<div class="pfoot">'+
@@ -628,13 +664,24 @@ function paintMe(){
 
 /* ---------- interactions on the list ---------- */
 document.addEventListener('click',async ev=>{
-  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep]'):null;
+  const t=ev.target.closest?ev.target.closest('[data-like],[data-open],[data-rep],[data-clike],[data-crep],[data-reply]'):null;
   if(!t) return;
   if(t.dataset.like){ await toggleLike(+t.dataset.like,t); return; }
   if(t.dataset.clike){ await toggleCLike(+t.dataset.clike,t); return; }
   if(t.dataset.open){ openPost(+t.dataset.open); return; }
   if(t.dataset.rep){ askReport('post',+t.dataset.rep); return; }
   if(t.dataset.crep){ askReport('comment',+t.dataset.crep); return; }
+  if(t.dataset.reply){
+    if(!CUR) return;
+    const c=(CUR.comments||[]).find(x=>x.id===+t.dataset.reply);
+    const nm=c&&c.author?c.author.name:'عضو مجهول';
+    const ta=document.getElementById('cbody'); CDRAFT=ta?ta.value:CDRAFT;
+    REPLYTO={id:+t.dataset.reply,name:nm};
+    paintPost();
+    const box=document.getElementById('cbody');
+    if(box){ box.focus(); box.scrollIntoView({block:'center',behavior:'smooth'}); }
+    return;
+  }
 });
 
 async function toggleLike(id,btn){
@@ -678,8 +725,35 @@ async function sendReport(kind,id,reason){
   else toast(why(j));
 }
 
+/* ---------- images ---------- */
+const imgURL = n => !n ? '' : (/^https?:/i.test(n) ? n : API+'/storage/v1/object/public/feed/'+n);
+function uuid4(){
+  if(crypto&&crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);});
+}
+async function shrink(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const max=1280; let w=bmp.width,h=bmp.height;
+    if(Math.max(w,h)>max){ const k=max/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+    const c=document.createElement('canvas'); c.width=w; c.height=h;
+    c.getContext('2d').drawImage(bmp,0,0,w,h);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+    return blob||file;
+  }catch(e){ return file; }
+}
+async function uploadImage(file){
+  const blob=await shrink(file);
+  const name=uuid4()+'.jpg';
+  const r=await fetch(API+'/storage/v1/object/feed/'+name,{method:'POST',
+    headers:{apikey:PUB,Authorization:'Bearer '+PUB,'Content-Type':'image/jpeg','x-upsert':'false'},
+    body:blob});
+  if(!r.ok) throw new Error('upload');
+  return name;
+}
+
 /* ---------- compose ---------- */
-let ANON=false;
+let ANON=false, POSTIMG=null, CMTIMG=null, REPLYTO=null, CDRAFT='';
 $('anonT').addEventListener('click',()=>{
   ANON=!ANON;
   $('anonT').setAttribute('aria-pressed',ANON?'true':'false');
@@ -691,16 +765,35 @@ function paintCnt(){
   const c=$('cnt'); c.textContent=n+' / 1200'; c.classList.toggle('over',n>1200);
 }
 pb.addEventListener('input',paintCnt);
+$('pickImg').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  if(f.size>8*1024*1024){ toast('الصورة كبيرة، جرّب صورة أصغر.'); e.target.value=''; return; }
+  POSTIMG=f;
+  const url=URL.createObjectURL(f);
+  $('prevImg').src=url; $('prevWrap').hidden=false;
+});
+$('prevX').addEventListener('click',()=>{
+  POSTIMG=null; $('fileIn').value=''; $('prevWrap').hidden=true; $('prevImg').src='';
+});
 $('sendBtn').addEventListener('click',sendPost);
 async function sendPost(){
   const m=$('composeMsg'), b=$('sendBtn');
   const body=pb.value.trim();
-  if(body.length<5){ m.className='msg err'; m.textContent='اكتب سؤالك الأول (٥ حروف على الأقل).'; return; }
-  b.disabled=true; const old=b.textContent; b.textContent='بنشر…'; m.className='msg'; m.textContent='';
-  const j=await rpc('feed_create',{p_code:CODE,p_device:DEV,p_body:body,p_anon:ANON});
-  b.disabled=false; b.textContent=old;
+  if(body.length<5&&!POSTIMG){ m.className='msg err'; m.textContent='اكتب سؤالك الأول، أو نزّل صورة.'; return; }
+  b.disabled=true; const old=b.innerHTML; b.textContent='بنشر…'; m.className='msg'; m.textContent='';
+  let image=null;
+  try{
+    if(POSTIMG){ m.className='msg'; m.textContent='بنرفع الصورة…'; image=await uploadImage(POSTIMG); }
+  }catch(e){
+    b.disabled=false; b.innerHTML=old;
+    m.className='msg err'; m.textContent=RM.upload; return;
+  }
+  const j=await rpc('feed_create',{p_code:CODE,p_device:DEV,p_body:body,p_anon:ANON,p_image:image});
+  b.disabled=false; b.innerHTML=old;
   if(j&&j.ok){
     pb.value=''; paintCnt();
+    POSTIMG=null; $('fileIn').value=''; $('prevWrap').hidden=true; $('prevImg').src='';
     ANON=false; $('anonT').setAttribute('aria-pressed','false'); $('anonNote').hidden=true;
     m.className='msg ok';
     m.textContent='طلبك راح لأحمد للمراجعة. هينزل في المجتمع أول ما يوافق عليه.';
@@ -716,6 +809,7 @@ async function sendPost(){
 let CUR=null;
 async function openPost(id){
   setView('post');
+  REPLYTO=null; CMTIMG=null; CDRAFT='';
   $('postBox').innerHTML=skel(1);
   $('cmtHead').innerHTML=''; $('cmtList').innerHTML=''; $('cmtBox').innerHTML='';
   const j=await rpc('feed_post',{p_code:CODE,p_device:DEV,p_id:id});
@@ -727,6 +821,18 @@ async function openPost(id){
   CUR={post:j.post,comments:j.comments||[]};
   paintPost();
 }
+function commentNode(c,isReply){
+  return '<div class="cmt" data-cid="'+c.id+'">'+
+    '<div class="phead">'+avatarHTML(c)+whoHTML(c)+'</div>'+
+    (c.body?'<p class="body">'+esc(c.body)+'</p>':'')+
+    (c.image?'<div class="pimg sm"><img src="'+esc(imgURL(c.image))+'" alt="" loading="lazy"></div>':'')+
+    '<div class="pfoot">'+
+      '<button class="act'+(c.liked?' on':'')+'" data-clike="'+c.id+'" type="button">'+(c.liked?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span></button>'+
+      (isReply?'':'<button class="act sm" data-reply="'+c.id+'" type="button">'+IC.chat+' رد</button>')+
+      '<span class="spacer"></span>'+
+      (c.mine?'':'<button class="act ghost" data-crep="'+c.id+'" type="button">'+IC.flag+'</button>')+
+    '</div></div>';
+}
 function paintPost(){
   const p=CUR.post, cs=CUR.comments||[];
   const pend=p.status==='pending';
@@ -734,7 +840,8 @@ function paintPost(){
     '<div class="pv">'+
       (p.pinned?'<div class="sticker">مثبّت</div>':'')+
       '<div class="phead">'+avatarHTML(p)+whoHTML(p)+'</div>'+
-      '<p class="body">'+esc(p.body)+'</p>'+
+      (p.body?'<p class="body">'+esc(p.body)+'</p>':'')+
+      (p.image?'<div class="pimg"><img src="'+esc(imgURL(p.image))+'" alt="" loading="lazy"></div>':'')+
       (pend?'<div class="tagrow"><span class="tg warn">قيد المراجعة</span></div>'+
         '<div class="note">منشورك مستني موافقة أحمد.</div>':'')+
       '<div class="pfoot">'+
@@ -744,8 +851,13 @@ function paintPost(){
         ((!p.mine&&!pend)?'<button class="act ghost" data-rep="'+p.id+'" type="button">'+IC.flag+'</button>':'')+
       '</div>'+
     '</div>';
-  $('cmtHead').innerHTML='<div class="sechead"><h2>الردود ('+cs.length+')</h2><span class="line"></span></div>';
-  $('cmtList').innerHTML = cs.length ? cs.map(c=>commentHTML(c)).join('')
+  const tops=cs.filter(c=>!c.parent_id);
+  const kids=id=>cs.filter(c=>c.parent_id===id);
+  $('cmtHead').innerHTML='<div class="sechead"><span class="sq"></span><h2>الردود ('+cs.length+')</h2><span class="line"></span></div>';
+  $('cmtList').innerHTML = cs.length ? tops.map(c=>{
+      const ks=kids(c.id);
+      return commentNode(c,false)+(ks.length?'<div class="replies">'+ks.map(k=>commentNode(k,true)).join('')+'</div>':'');
+    }).join('')
     : '<div class="locked">مفيش ردود لسه. كن إنت أول واحد يرد.</div>';
   if(pend){
     $('cmtBox').innerHTML='<div class="locked">التعليقات بتفتح بعد الموافقة على المنشور.</div>';
@@ -753,36 +865,59 @@ function paintPost(){
     $('cmtBox').innerHTML='<div class="locked">'+IC.lock+' أحمد قفل التعليقات على المنشور ده.</div>';
   } else {
     $('cmtBox').innerHTML='<div class="cbox">'+
-      '<textarea id="cbody" maxlength="800" placeholder="اكتب ردك…"></textarea>'+
-      '<div class="crow"><button class="anonT" id="canonT" aria-pressed="false" type="button">'+
-        '<span class="sw" aria-hidden="true"></span><span class="tx">بدون اسمي</span></button>'+
-        '<button class="send" id="csend" type="button">رد</button></div>'+
-      '<div id="cmsg"></div></div>';
-    let ca=false;
-    $('canonT').addEventListener('click',()=>{ ca=!ca; $('canonT').setAttribute('aria-pressed',ca?'true':'false'); });
-    $('csend').addEventListener('click',async()=>{
-      const b=$('cbody'), m=$('cmsg'), btn=$('csend');
-      const body=b.value.trim();
-      if(body.length<2){ m.className='msg err'; m.textContent='اكتب رد الأول.'; return; }
-      btn.disabled=true; btn.textContent='بنشر…'; m.className='msg'; m.textContent='';
-      const j=await rpc('feed_comment',{p_code:CODE,p_device:DEV,p_post_id:p.id,p_body:body,p_anon:ca});
-      btn.disabled=false; btn.textContent='رد';
-      if(j&&j.ok){ b.value=''; m.textContent=''; const r=await rpc('feed_post',{p_code:CODE,p_device:DEV,p_id:p.id});
-        if(r&&r.ok){ CUR={post:r.post,comments:r.comments||[]}; paintPost(); toast('ردك نزل ✓'); }
-        return; }
-      m.className='msg err'; m.textContent=why(j);
-    });
+      (REPLYTO?'<div class="replyChip">بترد على '+esc(REPLYTO.name)+'<button id="replyX" type="button" aria-label="إلغاء">×</button></div>':'')+
+      '<textarea id="cbody" maxlength="800" placeholder="'+(REPLYTO?'اكتب ردك على '+esc(REPLYTO.name)+'…':'اكتب ردك…')+'">'+esc(CDRAFT)+'</textarea>'+
+      '<div class="prev" id="cprev"'+(CMTIMG?'':' hidden')+'>'+
+        '<div class="box"><img id="cprevImg" alt=""'+(CMTIMG?' src="'+esc(URL.createObjectURL(CMTIMG))+'"':'')+'>'+
+        '<button class="x" id="cprevX" type="button" aria-label="شيل الصورة">×</button></div>'+
+        '<div class="t">الصورة هتنزل مع الرد.</div></div>'+
+      '<div class="crow">'+
+        '<button class="anonT" id="canonT" aria-pressed="false" type="button"><span class="sw" aria-hidden="true"></span><span class="tx">بدون اسمي</span></button>'+
+        '<button class="imgBtn" id="cpick" type="button" aria-label="ضيف صورة">'+
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l4.2-4.2 3 3 2.6-2.6 5.2 5.2"/></svg></button>'+
+        '<input type="file" id="cfile" accept="image/*" hidden>'+
+        '<button class="send" id="csend" type="button">رد</button>'+
+      '</div><div id="cmsg"></div></div>';
+    wireCommentBox();
   }
 }
-function commentHTML(c){
-  return '<div class="cmt" data-cid="'+c.id+'">'+
-    '<div class="phead">'+avatarHTML(c)+whoHTML(c)+'</div>'+
-    '<p class="body">'+esc(c.body)+'</p>'+
-    '<div class="pfoot">'+
-      '<button class="act'+(c.liked?' on':'')+'" data-clike="'+c.id+'" type="button">'+(c.liked?IC.heartOn:IC.heart)+'<span class="n">'+c.likes+'</span></button>'+
-      '<span class="spacer"></span>'+
-      (c.mine?'':'<button class="act ghost" data-crep="'+c.id+'" type="button">'+IC.flag+'</button>')+
-    '</div></div>';
+function wireCommentBox(){
+  let ca=false;
+  const ta=$('cbody');
+  ta.addEventListener('input',()=>{ CDRAFT=ta.value; });
+  $('canonT').addEventListener('click',()=>{ ca=!ca; $('canonT').setAttribute('aria-pressed',ca?'true':'false'); });
+  $('cpick').addEventListener('click',()=>$('cfile').click());
+  $('cfile').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f) return;
+    if(f.size>8*1024*1024){ toast('الصورة كبيرة، جرّب صورة أصغر.'); e.target.value=''; return; }
+    CMTIMG=f;
+    $('cprevImg').src=URL.createObjectURL(f); $('cprev').hidden=false;
+  });
+  $('cprevX').addEventListener('click',()=>{ CMTIMG=null; $('cfile').value=''; $('cprev').hidden=true; });
+  const rx=$('replyX');
+  if(rx) rx.addEventListener('click',()=>{ REPLYTO=null; CDRAFT=ta.value; paintPost(); });
+  $('csend').addEventListener('click',async()=>{
+    const m=$('cmsg'), btn=$('csend');
+    const body=ta.value.trim();
+    if(body.length<2&&!CMTIMG){ m.className='msg err'; m.textContent='اكتب رد الأول، أو نزّل صورة.'; return; }
+    btn.disabled=true; const old=btn.textContent; btn.textContent='بنشر…'; m.className='msg'; m.textContent='';
+    let image=null;
+    try{
+      if(CMTIMG){ m.textContent='بنرفع الصورة…'; image=await uploadImage(CMTIMG); }
+    }catch(e){
+      btn.disabled=false; btn.textContent=old; m.className='msg err'; m.textContent=RM.upload; return;
+    }
+    const j=await rpc('feed_comment',{p_code:CODE,p_device:DEV,p_post_id:CUR.post.id,p_body:body,p_anon:ca,
+      p_parent:REPLYTO?REPLYTO.id:null,p_image:image});
+    btn.disabled=false; btn.textContent=old;
+    if(j&&j.ok){
+      REPLYTO=null; CMTIMG=null; CDRAFT='';
+      const r=await rpc('feed_post',{p_code:CODE,p_device:DEV,p_id:CUR.post.id});
+      if(r&&r.ok){ CUR={post:r.post,comments:r.comments||[]}; paintPost(); toast('ردك نزل ✓'); }
+      return;
+    }
+    m.className='msg err'; m.textContent=why(j);
+  });
 }
 
 /* ---------- profile ---------- */
