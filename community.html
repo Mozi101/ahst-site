@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- AHST build b8-nova 2026-12-23 -->
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -133,6 +134,9 @@ main{display:block}
 .who{flex:1;min-width:0;text-align:start}
 .who .nm{font-weight:700;font-size:15.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who .nm.anon{color:var(--ink);font-weight:700}
+.av.bot{background:#0F3B2E;color:#F6E7BE;display:flex;align-items:center;justify-content:center}
+.av.bot svg{width:60%;height:60%;display:block}
+.botTag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;border:1.5px solid #0F3B2E;background:#F6E7BE;color:#0F3B2E;font-size:11px;font-weight:700;vertical-align:middle;white-space:nowrap}
 .who .sub{font-size:12px;color:var(--muted);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .body{font-size:18px;line-height:1.78;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-weight:400}
 .body.clip{display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
@@ -403,7 +407,7 @@ main{display:block}
       <span class="wm">AHST</span>
     </a>
     <div class="ttl" id="ttl">المجتمع</div>
-    <button class="me anon" id="meBtn" aria-label="حسابي">?</button>
+    <button class="me anon" id="meBtn" aria-label="حسابي"></button>
   </div>
 </header>
 
@@ -723,7 +727,9 @@ document.addEventListener('DOMContentLoaded',function(){
   try{ new MutationObserver(function(){ clearTimeout(window.__avt); window.__avt=setTimeout(function(){ hydrateAvatars(document); },50); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
   setTimeout(function(){ hydrateAvatars(document); },120);
 });
+const BOTSVG='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l2.1 4.9L19 10l-4.9 2.1L12 17l-2.1-4.9L5 10l4.9-2.1L12 3z" fill="currentColor"/><circle cx="17.6" cy="17.4" r="2.2" fill="currentColor"/></svg>';
 function avatarHTML(o){
+  if(o.author&&o.author.bot) return '<div class="av bot" aria-hidden="true">'+BOTSVG+'</div>';
   if(o.anon) return '<div class="av anon" aria-hidden="true">'+IC.mask+'</div>';
   const nm=(o.author&&o.author.name)||'طالب';
   const ph=o.author&&o.author.photo;
@@ -731,6 +737,7 @@ function avatarHTML(o){
   return '<div class="av" style="--av:'+whoColour(nm)+'" aria-hidden="true">'+esc(initial(nm))+'</div>';
 }
 function whoHTML(o){
+  if(o.author&&o.author.bot) return '<div class="who"><div class="nm">'+esc(o.author.name||'Nova')+'<span class="botTag">مساعد آلي</span></div><div class="sub">'+esc(ago(o.created_at))+'</div></div>';
   if(o.anon) return '<div class="who"><div class="nm anon">عضو مجهول</div><div class="sub">'+esc(ago(o.created_at))+'</div></div>';
   const nm=(o.author&&o.author.name)||'طالب', dp=(o.author&&o.author.dept_ar)||'';
   return '<div class="who"><div class="nm">'+esc(nm)+'</div><div class="sub">'+esc(dp?dp+' · ':'')+esc(ago(o.created_at))+'</div></div>';
@@ -786,16 +793,22 @@ async function loadFeed(more){
   paintList();
 }
 function meName(){ return (ME&&ME.name)||localStorage.getItem('ahst_name')||''; }
+function meLetter(){
+  const nm=meName();
+  const i=initial(nm);
+  if(i&&i!=='?'&&i!=='؟') return i;
+  return String(CODE||'').slice(0,1)||'؟';
+}
 function paintMe(){
   const b=$('meBtn');
-  if(!CODE){ b.innerHTML=''; b.textContent='؟'; b.classList.add('anon'); b.classList.remove('hasav'); return; }
+  if(!b) return;
+  if(!CODE){ b.innerHTML=''; b.textContent='؟'; b.classList.add('anon'); b.classList.remove('hasav'); b.title='حسابي'; return; }
   const nm=meName(), ph=(ME&&ME.photo)||'';
-  if(!nm&&!ph) return;
   b.classList.remove('anon');
-  b.style.setProperty('--av',whoColour(nm||'ahst'));
+  b.style.setProperty('--av',whoColour(nm||CODE));
   b.title=nm||'حسابي';
   if(ph){ b.innerHTML=avatarTag(ph); b.classList.add('hasav'); }
-  else { b.innerHTML=''; b.textContent=initial(nm); b.classList.remove('hasav'); }
+  else { b.innerHTML=''; b.textContent=meLetter(); b.classList.remove('hasav'); }
 }
 
 /* ---------- interactions on the list ---------- */
@@ -1035,6 +1048,8 @@ async function openPost(id){
       '<p>'+esc(why(j))+'</p></div>';
     return;
   }
+  ME=j.me||ME;
+  paintMe();
   CUR={post:j.post,comments:j.comments||[]};
   try{ history.replaceState(null,'','#p'+id); }catch(e){}
   paintPost();
@@ -1336,6 +1351,7 @@ $('meBtn').addEventListener('click',()=>{
 async function start(){
   if(await checkMaintenance()) return;
   if(!CODE){ showGate(''); return; }
+  paintMe();
   const hp=hashPost();
   if(hp){ await openPost(hp); return; }
   await loadFeed(false);
